@@ -25,6 +25,18 @@ class AnimeWorldHomePage {
     required this.upcomingTitle,
   });
 
+  static const _maxRecommended = 8;
+
+  /// The anime recommended by the site, that often are only one or two, followed
+  /// by the trending ones.
+  List<Anime> get recommended {
+    final links = <String>{};
+    return [
+      ...sliders,
+      ...trending,
+    ].where((anime) => links.add(anime.link)).take(_maxRecommended).toList();
+  }
+
   bool get isEmpty => [
     ...topAnime,
     sliders,

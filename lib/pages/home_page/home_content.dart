@@ -3,12 +3,14 @@ import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/pages/home_page/featured_anime.dart';
 import 'package:miru_anime/pages/home_page/recommended_anime.dart';
 import 'package:miru_anime/utils/navigation.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
+import 'package:miru_anime/widgets/horizontal_strip.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 import 'package:miru_anime/widgets/section_title.dart';
 import 'package:miru_anime/widgets/segmented_tabs.dart';
@@ -26,7 +28,7 @@ List<(String title, List<Anime> anime)> homeSections(AnimeWorldHomePage page) =>
     ];
 
 /// The home page on phones and tablets.
-class HomeContent extends StatelessWidget {
+class HomeContent extends StatefulWidget {
   final AnimeWorldHomePage page;
 
   /// The anime that the user is watching.
@@ -34,14 +36,42 @@ class HomeContent extends StatelessWidget {
   const HomeContent({super.key, required this.page, required this.ongoing});
 
   @override
+  State<HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends State<HomeContent> {
+  /// The rankings on the site, and how the first anime of each is introduced.
+  static const _rankings = [
+    ('Oggi', 'Primo nella top di oggi'),
+    ('Settimana', 'Primo nella top della settimana'),
+    ('Mese', 'Primo nella top del mese'),
+  ];
+
+  int _ranking = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final page = widget.page;
+    final rankings = page.topAnime.take(_rankings.length).toList();
+    final index = _ranking < rankings.length ? _ranking : 0;
+    final top = rankings.elementAtOrNull(index) ?? const <Anime>[];
     return ListView(
       key: const PageStorageKey('home'),
       padding: EdgeInsets.only(bottom: context.pagePadding.bottom),
       children: [
-        RecommendedAnime(anime: page.sliders),
-        if (ongoing.isNotEmpty) _ContinueWatching(ongoing),
-        if (page.topAnime.isNotEmpty) _TopAnime(page.topAnime),
+        FeaturedAnime(top.firstOrNull, label: _rankings[index].$2),
+        if (widget.ongoing.isNotEmpty) _ContinueWatching(widget.ongoing),
+        if (rankings.isNotEmpty)
+          _TopAnime(
+            labels: [
+              for (final (label, _) in _rankings.take(rankings.length)) label,
+            ],
+            selected: index,
+            onSelected: (index) => setState(() => _ranking = index),
+            // The first one is at the top of the page.
+            others: top.skip(1).toList(),
+          ),
+        RecommendedAnime(page.recommended),
         for (final (title, anime) in homeSections(page))
           AnimeRow(title: title, anime: anime),
       ],
@@ -57,18 +87,14 @@ class _ContinueWatching extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SectionTitle('Continua a guardare'),
-        SingleChildScrollView(
+        const SectionTitle('Continua a guardare', isDense: true),
+        HorizontalStrip(
           key: const PageStorageKey('ongoing'),
-          scrollDirection: Axis.horizontal,
-          padding: context.sidePadding.copyWith(top: 8, bottom: 8),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [for (final item in anime) _OngoingCard(item)],
-            ),
-          ),
+          count: anime.length,
+          itemWidth: FormFactor.of(context).isPhone ? 236 : 280,
+          hasSameHeight: true,
+          itemBuilder: (index, width) =>
+              _OngoingCard(anime[index], width: width),
         ),
       ],
     );
@@ -79,7 +105,8 @@ class _OngoingCard extends StatelessWidget {
   static const _radius = 16.0;
 
   final Anime anime;
-  const _OngoingCard(this.anime);
+  final double width;
+  const _OngoingCard(this.anime, {required this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +117,7 @@ class _OngoingCard extends StatelessWidget {
       onLongPress: () => openPage(context, ViewImage(url: anime.thumbnail)),
       radius: _radius,
       child: Container(
-        width: FormFactor.of(context).isPhone ? 236 : 280,
+        width: width,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: colors.surfaceContainer,
@@ -115,7 +142,12 @@ class _OngoingCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(anime.title, style: texts.titleSmall),
+                    Text(
+                      anime.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: texts.titleSmall,
+                    ),
                   ],
                 ),
               ),
@@ -127,35 +159,37 @@ class _OngoingCard extends StatelessWidget {
   }
 }
 
-class _TopAnime extends StatefulWidget {
-  /// The rankings of the day, of the week and of the month.
-  final List<List<Anime>> rankings;
-  const _TopAnime(this.rankings);
+/// A ranking, from the second position.
+class _TopAnime extends StatelessWidget {
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+  final List<Anime> others;
 
-  @override
-  State<_TopAnime> createState() => _TopAnimeState();
-}
-
-class _TopAnimeState extends State<_TopAnime> {
-  static const _labels = ['Oggi', 'Settimana', 'Mese'];
-
-  int _selected = 0;
+  const _TopAnime({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+    required this.others,
+  });
 
   @override
   Widget build(BuildContext context) {
     final isPhone = FormFactor.of(context).isPhone;
-    final count = widget.rankings.length.clamp(1, _labels.length);
-    final selected = _selected < count ? _selected : 0;
     final tabs = SegmentedTabs(
-      options: [for (var i = 0; i < count; i++) i],
-      labelOf: (index) => _labels[index],
+      options: [for (var i = 0; i < labels.length; i++) i],
+      labelOf: (index) => labels[index],
       selected: selected,
-      onSelected: (index) => setState(() => _selected = index),
+      onSelected: onSelected,
       expanded: isPhone,
     );
     return Column(
       children: [
-        SectionTitle('Top anime', trailing: isPhone ? null : tabs),
+        SectionTitle(
+          'Top anime',
+          isDense: true,
+          trailing: isPhone ? null : tabs,
+        ),
         if (isPhone)
           Padding(
             padding: context.sidePadding.copyWith(top: 4, bottom: 6),
@@ -163,8 +197,9 @@ class _TopAnimeState extends State<_TopAnime> {
           ),
         AnimeStrip(
           key: PageStorageKey('top$selected'),
-          anime: widget.rankings[selected],
+          anime: others,
           isRanked: true,
+          firstRank: 2,
         ),
       ],
     );

@@ -1,6 +1,6 @@
-# Miru Anime
+# MiruAnime
 
-Miru Anime is made with Flutter with the porpoise for viewing sub or dub italian anime.
+MiruAnime is made with Flutter with the porpoise for viewing sub or dub italian anime.
 The main target of the application is the iOS platform (15.6 or above) but it work with completely fine 
 also with android (Android 7.0 or above).
 
@@ -12,7 +12,7 @@ Xcode or Android Studio and change the target version; Maybe you will need to ch
 
 This app support video's download (with .mp4 type, not .m3u8) so if you desire to download video
 you should activate notifications to know about the download status.
-When the download is completed you should find the file on the Miru Anime's folder inside "iPhone" folder on
+When the download is completed you should find the file on the MiruAnime's folder inside "iPhone" folder on
 iOS Phones or in the Download folder on Android 10 or above or inside the app's folder (org.loli.miruAnime) 
 on "Android" folder if the user has android 8.0, 8.1 or 9.
 

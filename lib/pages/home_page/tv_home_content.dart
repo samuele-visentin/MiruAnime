@@ -6,6 +6,7 @@ import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/home_page/home_content.dart';
+import 'package:miru_anime/pages/home_page/recommended_anime.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 import 'package:miru_anime/widgets/backdrop.dart';
@@ -19,6 +20,8 @@ class TvHomeContent extends StatefulWidget {
   final List<Anime> ongoing;
   const TvHomeContent({super.key, required this.page, required this.ongoing});
 
+  static const headerHeight = 196.0;
+
   @override
   State<TvHomeContent> createState() => _TvHomeContentState();
 }
@@ -31,8 +34,6 @@ typedef _Row = ({
 });
 
 class _TvHomeContentState extends State<TvHomeContent> {
-  static const _headerHeight = 196.0;
-
   /// The anime with the focus, and the line above its title.
   (Anime, String)? _focused;
 
@@ -43,13 +44,13 @@ class _TvHomeContentState extends State<TvHomeContent> {
       episodeOf: (anime) => episodeLabel(anime.info),
       isRanked: false,
     ),
-    _row('Raccomandati', widget.page.sliders),
     if (widget.page.topAnime.firstOrNull case final today?)
       _row('Top anime di oggi', today, isRanked: true),
     if (widget.page.topAnime.elementAtOrNull(1) case final week?)
       _row('Top anime della settimana', week, isRanked: true),
     if (widget.page.topAnime.elementAtOrNull(2) case final month?)
       _row('Top anime del mese', month, isRanked: true),
+    _row(RecommendedAnime.title, widget.page.recommended),
     for (final (title, anime) in homeSections(widget.page)) _row(title, anime),
   ].where((row) => row.anime.isNotEmpty).toList();
 
@@ -73,29 +74,35 @@ class _TvHomeContentState extends State<TvHomeContent> {
           ),
         ],
         Positioned.fill(
-          top: _headerHeight,
+          top: TvHomeContent.headerHeight,
           child: ListView.builder(
             // The rows above and below have to be ready to take the focus.
             scrollCacheExtent: const ScrollCacheExtent.pixels(600),
             // The last row can reach the top too.
             padding: const EdgeInsets.only(bottom: 100),
             itemCount: rows.length,
-            itemBuilder: (_, index) => _SnappingRow(
-              child: AnimeRow(
-                title: rows[index].title,
-                anime: rows[index].anime,
-                episodeOf: rows[index].episodeOf,
-                isRanked: rows[index].isRanked,
-                autofocus: index == 0,
-                onFocus: (anime) => setState(() {
-                  final row = rows[index];
-                  _focused = (anime, row.episodeOf?.call(anime) ?? row.title);
-                }),
-              ),
-            ),
+            itemBuilder: (_, index) =>
+                _SnappingRow(child: _content(rows[index], isFirst: index == 0)),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _content(_Row row, {required bool isFirst}) {
+    void onFocus(Anime anime) => setState(
+      () => _focused = (anime, row.episodeOf?.call(anime) ?? row.title),
+    );
+    if (row.title == RecommendedAnime.title) {
+      return RecommendedAnime(row.anime, autofocus: isFirst, onFocus: onFocus);
+    }
+    return AnimeRow(
+      title: row.title,
+      anime: row.anime,
+      episodeOf: row.episodeOf,
+      isRanked: row.isRanked,
+      autofocus: isFirst,
+      onFocus: onFocus,
     );
   }
 

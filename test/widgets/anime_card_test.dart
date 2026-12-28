@@ -56,14 +56,20 @@ void main() {
     });
   }
 
-  testWidgets('a long title is never cut', (tester) async {
-    await show(tester, AnimeGrid(anime: list));
+  testWidgets('a long title is centered in at most three lines', (
+    tester,
+  ) async {
+    await show(tester, AnimeGrid(anime: [anime('$long, $long', '1')]));
     final title = tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.text(long), matching: find.byType(RichText)),
+      find.descendant(
+        of: find.text('$long, $long'),
+        matching: find.byType(RichText),
+      ),
     );
 
-    expect(title.didExceedMaxLines, isFalse);
-    expect(title.size.height, greaterThan(17 * 3));
+    expect(title.maxLines, 3);
+    expect(title.didExceedMaxLines, isTrue);
+    expect(title.textAlign, TextAlign.center);
   });
 
   testWidgets('an empty row is hidden', (tester) async {

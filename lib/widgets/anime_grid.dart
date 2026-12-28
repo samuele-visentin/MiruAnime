@@ -6,7 +6,7 @@ import 'package:miru_anime/widgets/anime_card.dart';
 
 /// A page of anime, with as many columns as they fit.
 class AnimeGrid extends StatelessWidget {
-  static const _spacing = 13.0;
+  static const spacing = 13.0;
 
   final List<Anime> anime;
   final ScrollController? controller;
@@ -24,9 +24,12 @@ class AnimeGrid extends StatelessWidget {
   });
 
   static int columnsFor(double width, FormFactor formFactor) =>
-      ((width + _spacing) / (formFactor.gridPosterWidth + _spacing))
+      ((width + spacing) / (formFactor.gridPosterWidth + spacing))
           .floor()
           .clamp(2, 12);
+
+  static double cardWidthFor(double width, int columns) =>
+      ((width - spacing * (columns - 1)) / columns).floorToDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +40,7 @@ class AnimeGrid extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth - padding.horizontal;
         final columns = columnsFor(width, formFactor);
-        final cardWidth = ((width - _spacing * (columns - 1)) / columns)
-            .floorToDouble();
+        final cardWidth = cardWidthFor(width, columns);
         // Every row is as high as its longest title needs.
         return ListView.separated(
           controller: controller,
@@ -49,7 +51,7 @@ class AnimeGrid extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 20),
           itemBuilder: (_, row) => Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: _spacing,
+            spacing: spacing,
             children: [
               for (final (column, item)
                   in anime.skip(row * columns).take(columns).indexed)

@@ -44,7 +44,7 @@ class MiruAnimeApp extends StatelessWidget {
       create: (_) => CurrentTab(),
       child: MaterialApp(
         restorationScopeId: 'MiruAnime',
-        title: 'Miru Anime',
+        title: 'MiruAnime',
         debugShowCheckedModeBanner: false,
         home: const MainShell(),
         theme: themeAppPurple,

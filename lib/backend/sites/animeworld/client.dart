@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
-import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 
@@ -24,9 +23,11 @@ class AnimeWorldClient {
 
   /// Longest page that can be just a script that sets a cookie and reloads.
   static const _maxCookiePageLength = 1000;
-  static final _cookiePage = RegExp(
-    r'document\.cookie\s*=\s*"([^=]+)=([^;\s"]+).*?location\.href\s*=\s*"([^"]+)"',
-    dotAll: true,
+  static final _scriptCookie = RegExp(
+    r'''document\.cookie\s*=\s*["'`]\s*([^=\s"'`]+)\s*=\s*([^;\s"'`]+)''',
+  );
+  static final _scriptLocation = RegExp(
+    r'''location(?:\.href)?\s*(?:=|\.replace\(|\.assign\()\s*["'`]([^"'`]+)''',
   );
 
   final Dio _dio;
@@ -35,7 +36,6 @@ class AnimeWorldClient {
   AnimeWorldClient({Dio? dio, CookieJar? cookies})
     : _dio = dio ?? createDio(),
       _cookies = cookies ?? CookieJar() {
-    _dio.interceptors.add(CookieManager(_cookies));
     _dio.options
       ..headers[HttpHeaders.userAgentHeader] = userAgent
       ..validateStatus = (status) =>
@@ -43,44 +43,17 @@ class AnimeWorldClient {
   }
 
   /// Downloads a page, following the redirects of the site.
-  ///
-  /// Redirects are followed here, and not by the HTTP client, because each step
-  /// can set cookies that the next one needs.
   Future<Response<String>> getPage(
     String url, {
     Map<String, String>? headers,
-  }) async {
-    var uri = AnimeWorldEndPoints.currentUri(url);
-    for (var i = 0; i <= _maxRedirects; i++) {
-      final response = await _dio.getUri<String>(
-        uri,
-        options: Options(
-          headers: headers,
-          followRedirects: false,
-          responseType: ResponseType.plain,
-        ),
-      );
-      final next = await _nextUri(uri, response);
-      if (next == null) return response;
-      uri = next;
-    }
-    throw const AnimeWorldException(
-      'Il sito continua a reindirizzare la pagina',
-    );
-  }
+  }) => _send('GET', url, headers);
 
   /// The address that [url] redirects to, without loading it.
   Future<String> getRedirect(String url) async {
-    final start = Uri.parse(url);
+    final start = AnimeWorldEndPoints.currentUri(url);
     var uri = start;
     for (var i = 0; i <= _maxRedirects; i++) {
-      final response = await _dio.getUri<String>(
-        uri,
-        options: Options(
-          followRedirects: false,
-          responseType: ResponseType.plain,
-        ),
-      );
+      final response = await _load('GET', uri);
       final next = await _nextUri(uri, response);
       if (next == null) break;
       if (next.path != start.path) return next.toString();
@@ -94,24 +67,82 @@ class AnimeWorldClient {
     String url, {
     Map<String, String>? headers,
   }) async {
-    final response = await _dio.get<dynamic>(
-      url,
-      options: Options(headers: headers),
-    );
-    final data = response.data;
-    final json = data is String ? jsonDecode(data) : data;
-    if (json is! Map) {
-      throw const AnimeWorldException('Risposta del sito non valida');
+    final response = await _send('GET', url, headers);
+    try {
+      final json = jsonDecode(response.data ?? '');
+      if (json is Map) return Map<String, dynamic>.from(json);
+    } on FormatException {
+      // It is a page: the site is having problems, or has changed.
     }
-    return Map<String, dynamic>.from(json);
+    throw const AnimeWorldException('Risposta del sito non valida');
   }
 
-  Future<String> post(String url, {Map<String, String>? headers}) async {
-    final response = await _dio.post<String>(
-      url,
-      options: Options(headers: headers, responseType: ResponseType.plain),
+  Future<String> post(String url, {Map<String, String>? headers}) async =>
+      (await _send('POST', url, headers)).data ?? '';
+
+  /// Sends a request, following the redirects of the site.
+  ///
+  /// Redirects are followed here, and not by the HTTP client, because each step
+  /// can set cookies that the next one needs.
+  Future<Response<String>> _send(
+    String method,
+    String url,
+    Map<String, String>? headers,
+  ) async {
+    var uri = AnimeWorldEndPoints.currentUri(url);
+    for (var i = 0; i <= _maxRedirects; i++) {
+      final response = await _load(method, uri, headers);
+      final next = await _nextUri(uri, response);
+      if (next == null) return response;
+      uri = next;
+    }
+    throw const AnimeWorldException(
+      'Il sito continua a reindirizzare la pagina',
     );
-    return response.data ?? '';
+  }
+
+  /// Sends a single request, with the cookies of its site only.
+  ///
+  /// The interceptor of dio isn't used because it also gives the cookies of a
+  /// redirect to the address it goes to, which can be another site.
+  Future<Response<String>> _load(
+    String method,
+    Uri uri, [
+    Map<String, String>? headers,
+  ]) async {
+    final cookies = await _cookies.loadForRequest(uri);
+    final response = await _dio.requestUri<String>(
+      uri,
+      options: Options(
+        method: method,
+        headers: {
+          ...?headers,
+          if (cookies.isNotEmpty)
+            HttpHeaders.cookieHeader: cookies
+                .map((cookie) => '${cookie.name}=${cookie.value}')
+                .join('; '),
+        },
+        followRedirects: false,
+        responseType: ResponseType.plain,
+      ),
+    );
+    await _cookies.saveFromResponse(uri, [
+      for (final value
+          in response.headers[HttpHeaders.setCookieHeader] ?? const <String>[])
+        ?_parseCookie(value),
+    ]);
+    return response;
+  }
+
+  /// Returns null if the cookie isn't valid: the page is good even without it.
+  static Cookie? _parseCookie(String value) {
+    try {
+      return Cookie.fromSetCookieValue(value);
+    } on FormatException {
+      return null;
+    } on HttpException {
+      return null;
+    }
   }
 
   Future<Uri?> _nextUri(Uri current, Response<String> response) async {
@@ -124,11 +155,14 @@ class AnimeWorldClient {
     // and loads the real one.
     final body = response.data ?? '';
     if (body.length > _maxCookiePageLength) return null;
-    final match = _cookiePage.firstMatch(body);
-    if (match == null) return null;
-    final cookie = Cookie(match.group(1)!.trim(), match.group(2)!.trim())
-      ..path = '/';
-    await _cookies.saveFromResponse(current, [cookie]);
-    return current.resolve(match.group(3)!).replace(scheme: 'https');
+    final cookies = [
+      for (final match in _scriptCookie.allMatches(body))
+        Cookie(match[1]!, match[2]!)..path = '/',
+    ];
+    if (cookies.isEmpty) return null;
+    await _cookies.saveFromResponse(current, cookies);
+    // Without an address, the script loads the same page again.
+    final address = _scriptLocation.firstMatch(body)?[1];
+    return current.resolve(address ?? '').replace(scheme: 'https');
   }
 }

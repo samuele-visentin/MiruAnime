@@ -35,6 +35,12 @@ class AnimeLibrary {
     _box.put(_toEntity(anime, url: url));
   }
 
+  Set<String> get savedIDs => {
+    for (final anime in _box.getAll()) anime.animeID,
+  };
+
+  void removeAll() => _box.removeAll();
+
   void remove(String animeID) {
     final query = _box.query(AnimeDatabase_.animeID.equals(animeID)).build();
     query.remove();

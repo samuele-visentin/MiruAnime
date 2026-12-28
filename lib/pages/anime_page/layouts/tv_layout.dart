@@ -77,7 +77,7 @@ class TvAnimeLayout extends StatelessWidget {
               style: context.texts.displayMedium,
             ),
             const SizedBox(height: 8),
-            AnimeSummary(anime.info),
+            AnimeSummary(anime.info, textAlign: TextAlign.start),
             const SizedBox(height: 14),
             Wrap(
               spacing: 12,
@@ -116,7 +116,6 @@ class TvAnimeLayout extends StatelessWidget {
           ],
         ),
       ),
-      ServerButton(details),
     ],
   );
 }

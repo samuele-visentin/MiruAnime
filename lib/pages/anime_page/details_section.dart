@@ -8,6 +8,7 @@ import 'package:miru_anime/logic/anime_details.dart';
 import 'package:miru_anime/pages/anime_page/comments.dart';
 import 'package:miru_anime/pages/generic_section/generic_page.dart';
 import 'package:miru_anime/utils/navigation.dart';
+import 'package:miru_anime/widgets/horizontal_strip.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
@@ -135,8 +136,7 @@ class _CastRow extends StatefulWidget {
 }
 
 class _CastRowState extends State<_CastRow> {
-  static const _width = 100.0;
-  static const _height = 136.0;
+  static const _ratio = 1.36;
 
   late Future<List<AnimeCast>> _cast = widget.load();
 
@@ -151,12 +151,9 @@ class _CastRowState extends State<_CastRow> {
       builder: (_, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Skeleton(
-            child: Padding(
-              padding: context.sidePadding.copyWith(top: 8),
-              child: const Align(
-                alignment: Alignment.centerLeft,
-                child: SkeletonBox(width: _width, height: _height),
-              ),
+            child: _strip(
+              12,
+              (_, width) => SkeletonBox(width: width, height: width * _ratio),
             ),
           );
         }
@@ -176,20 +173,23 @@ class _CastRowState extends State<_CastRow> {
             child: const Text('Nessun personaggio'),
           );
         }
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: context.sidePadding.copyWith(top: 8, bottom: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 14,
-            children: [for (final character in cast) _character(character)],
-          ),
+        return _strip(
+          cast.length,
+          (index, width) => _character(cast[index], width),
         );
       },
     );
   }
 
-  Widget _character(AnimeCast character) {
+  Widget _strip(int count, Widget Function(int index, double width) builder) =>
+      HorizontalStrip(
+        count: count,
+        itemWidth: 100,
+        spacing: 14,
+        itemBuilder: builder,
+      );
+
+  Widget _character(AnimeCast character, double width) {
     final texts = context.texts;
     return Pressable(
       onTap: () => openPage(
@@ -197,7 +197,7 @@ class _CastRowState extends State<_CastRow> {
         ViewImage(url: character.animeCharImg, title: character.animeCharName),
       ),
       builder: (_, isFocused) => SizedBox(
-        width: _width,
+        width: width,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -206,8 +206,8 @@ class _CastRowState extends State<_CastRow> {
               radius: 12,
               child: CoverImage(
                 url: character.animeCharImg,
-                width: _width,
-                height: _height,
+                width: width,
+                height: width * _ratio,
               ),
             ),
             const SizedBox(height: 10),

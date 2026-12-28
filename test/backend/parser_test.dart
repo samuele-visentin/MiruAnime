@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
 import 'package:miru_anime/backend/models/anime.dart';
+import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/backend/sites/animeworld/parser.dart';
@@ -21,8 +22,10 @@ void main() {
       expect(titles(home.ongoing), ['ongoing']);
       expect(titles(home.newAdded), ['added']);
       expect(titles(home.upcoming), ['upcoming']);
-      expect(home.upcomingTitle, 'Inverno 2027');
+      expect(home.upcomingTitle, 'Prossime uscite · Inverno 2027');
       expect(home.sliders.single.thumbnail, 'https://img.site/slide.jpg');
+      expect(home.sliders.single.description, 'La trama');
+      expect(home.all.first.description, isNull);
     });
 
     test('keeps the order of the rankings', () {
@@ -34,6 +37,30 @@ void main() {
         ['month-1', 'month-2'],
       ]);
       expect(home.topAnime.first.map((anime) => anime.rank), ['1', '2']);
+    });
+
+    test('recommends the anime of the site and then the trending ones', () {
+      Anime anime(String title) =>
+          Anime(title: title, link: '/$title', thumbnail: '');
+      AnimeWorldHomePage home(List<String> sliders, List<String> trending) =>
+          AnimeWorldHomePage(
+            sliders: sliders.map(anime).toList(),
+            trending: trending.map(anime).toList(),
+            topAnime: const [],
+            all: const [],
+            subITA: const [],
+            dubbed: const [],
+            ongoing: const [],
+            newAdded: const [],
+            upcoming: const [],
+            upcomingTitle: '',
+          );
+
+      expect(titles(home(['a'], ['b', 'a', 'c']).recommended), ['a', 'b', 'c']);
+      expect(
+        home([], [for (var i = 0; i < 20; i++) '$i']).recommended,
+        hasLength(8),
+      );
     });
 
     test('makes the links absolute', () {
@@ -66,6 +93,22 @@ void main() {
       expect(home.upcoming, isEmpty);
       expect(titles(home.newAdded), ['added']);
       expect(home.topAnime, hasLength(3));
+    });
+
+    test('finds the upcoming anime by the title of their section', () {
+      final home = parseHomePage('''
+        <div id="main"><div class="content">
+          <div class="widget"><div class="widget-title">
+            <a class="more">Guarda tutto</a>
+            <div class="title">Uscite Inverno 2027</div></div>
+            <div class="widget-body"><div class="film-list">
+              <div class="item"><div class="inner">
+                <a class="name" href="/play/a">Primo</a></div></div>
+            </div></div></div>
+        </div></div>''');
+
+      expect(titles(home.upcoming), ['Primo']);
+      expect(home.upcomingTitle, 'Prossime uscite · Inverno 2027');
     });
 
     test('recognizes the tabs by name when their order changes', () {
@@ -200,17 +243,35 @@ void main() {
     expect(upcoming.movie, isEmpty);
   });
 
-  test('comments without text are hidden', () {
-    String comment(String text) => '''
+  group('comments', () {
+    // The site used other tags in the past.
+    String comment(String text, {String tag = 'div'}) =>
+        '''
       <div class="widget comment-wrapper"><img class="comment-author-image" src="i.jpg">
         <div class="comment-author-name"><a>Mario</a></div>
-        <p class="comment-date">ieri alle 12</p>
-        <span class="comment-content">$text</span></div>''';
+        <$tag class="comment-date">ieri alle 12</$tag>
+        <$tag class="comment-content">$text</$tag></div>''';
 
-    final comments = parseComments(comment('Bello  davvero') + comment(' '));
+    test('are read whatever their tags are', () {
+      for (final tag in ['div', 'span']) {
+        expect(parseComments(comment('Ciao', tag: tag)).single.text, 'Ciao');
+      }
+    });
 
-    expect(comments.single.text, 'Bello davvero');
-    expect(comments.single.name, 'Mario');
-    expect(comments.single.time, 'ieri');
+    test('keep the emoji, that are images, and the names of the users', () {
+      final text = parseComments(
+        comment('Bello <img class="emoji" alt="😂" src="e.png"> <a>@Luigi</a>'),
+      ).single.text;
+
+      expect(text, 'Bello 😂 @Luigi');
+    });
+
+    test('without text are hidden', () {
+      final comments = parseComments(comment('Bello  davvero') + comment(' '));
+
+      expect(comments.single.text, 'Bello davvero');
+      expect(comments.single.name, 'Mario');
+      expect(comments.single.time, 'ieri');
+    });
   });
 }

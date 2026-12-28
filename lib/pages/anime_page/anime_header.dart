@@ -36,10 +36,26 @@ class AnimePoster extends StatelessWidget {
   }
 }
 
+/// The title of an anime at the top of its page, in the middle of its space.
+class AnimeTitle extends StatelessWidget {
+  final String title;
+  const AnimeTitle(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    title,
+    maxLines: 3,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.center,
+    style: context.texts.headlineSmall,
+  );
+}
+
 /// The score, the number of episodes and the state of an anime.
 class AnimeSummary extends StatelessWidget {
   final DetailAnime info;
-  const AnimeSummary(this.info, {super.key});
+  final TextAlign textAlign;
+  const AnimeSummary(this.info, {super.key, this.textAlign = TextAlign.center});
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +81,7 @@ class AnimeSummary extends StatelessWidget {
           TextSpan(text: '${info.numberEpisode} episodi\n${info.status.name}'),
         ],
       ),
+      textAlign: textAlign,
     );
   }
 }
@@ -82,7 +99,7 @@ class ResumeButton extends StatelessWidget {
     }
     return AppButton(
       label:
-          '${details.lastWatched == null ? 'Guarda' : 'Riprendi'} '
+          '${details.isResuming ? 'Riprendi' : 'Guarda'} '
           'episodio ${episode.title}',
       icon: Icons.play_arrow_rounded,
       style: AppButtonStyle.primary,
@@ -90,6 +107,21 @@ class ResumeButton extends StatelessWidget {
       onTap: () => details.play(context, episode),
     );
   }
+}
+
+/// The main button of the page, with the list next to it.
+class PlayActions extends StatelessWidget {
+  final AnimeDetails details;
+  const PlayActions(this.details, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 12,
+    children: [
+      Expanded(child: ResumeButton(details)),
+      SaveButton(details, isCompact: true),
+    ],
+  );
 }
 
 /// Adds the anime to the list of the user, or removes it.

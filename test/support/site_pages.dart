@@ -45,7 +45,8 @@ String homePage({
 <html><body>
 <div id="swiper-container"><div class="items swiper-wrapper">
   <div class="item swiper-slide" style="background-image: url('https://img.site/slide.jpg');">
-    <a class="name" href="/play/slide.id">slide</a>
+    <div class="info"><a class="name" href="/play/slide.id">slide</a>
+      <p>La trama</p></div>
   </div>
 </div></div>
 <div id="main"><div class="content">
@@ -94,7 +95,11 @@ const _details = [
 ];
 
 /// Details can be left [without] a row or shown with no labels.
-String animePage({String? without, bool labels = true}) =>
+String animePage({
+  String? without,
+  bool labels = true,
+  bool otherServer = true,
+}) =>
     '''
 <html><head><meta name="csrf-token" id="csrf-token" content="token"></head><body>
 <div id="main"><div><div class="widget info"><div class="widget-body"><div class="row">
@@ -111,7 +116,7 @@ String animePage({String? without, bool labels = true}) =>
 <div id="player" data-anime-id="77"></div>
 <a id="anilist-button" href="https://anilist.co/anime/21/"></a>
 <a id="mal-button" href="https://myanimelist.net/anime/21"></a>
-<div class="server" data-name="8"><a data-id="s1" data-episode-id="c1" href="/play/x/s1">1</a></div>
+${otherServer ? '<div class="server" data-name="8"><a data-id="s1" data-episode-id="c1" href="/play/x/s1">1</a></div>' : ''}
 <div class="server" data-name="999"><a data-id="z" href="/">1</a></div>
 <div class="server" data-name="9">
   <a data-id="a1" data-episode-id="c1" href="/play/x/a1">1</a>

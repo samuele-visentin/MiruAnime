@@ -106,10 +106,9 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
                   AnimePoster(url: anime.image, width: 112),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 8,
                       children: [
-                        Text(anime.title, style: context.texts.headlineSmall),
+                        AnimeTitle(anime.title),
                         AnimeSummary(anime.info),
                       ],
                     ),
@@ -118,13 +117,7 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(child: ResumeButton(details)),
-                    SaveButton(details, isCompact: true),
-                  ],
-                ),
+                child: PlayActions(details),
               ),
             ],
           ),

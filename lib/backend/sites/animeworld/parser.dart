@@ -21,8 +21,6 @@ import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 
 final _spaces = RegExp(r'\s+');
 final _cssUrl = RegExp(r'''url\(\s*["']?([^"')]+)["']?\s*\)''');
-final _emojiImage = RegExp(r'<img.*?alt="([^"]+)".*?>');
-
 AnimeWorldHomePage parseHomePage(String body) {
   final page = html.parse(body);
   final tabs = page.querySelectorAll('.hotnew > div.widget-body > div.content');
@@ -31,7 +29,8 @@ AnimeWorldHomePage parseHomePage(String body) {
 
   final ongoing =
       _widgetByTitle(widgets, 'in corso') ?? widgets.elementAtOrNull(3);
-  final upcoming = filmLists.elementAtOrNull(1);
+  final upcoming =
+      _widgetByTitle(widgets, 'uscite') ?? filmLists.elementAtOrNull(1);
 
   final home = AnimeWorldHomePage(
     topAnime: page
@@ -55,7 +54,7 @@ AnimeWorldHomePage parseHomePage(String body) {
       page.querySelectorAll('.simple-film-list > div.widget-body > div.item'),
     ),
     upcoming: _parseList(upcoming?.querySelectorAll('.inner')),
-    upcomingTitle: _widgetTitle(upcoming) ?? 'Prossime uscite',
+    upcomingTitle: _upcomingTitle(upcoming),
   );
   if (home.isEmpty) {
     throw const AnimeWorldException(
@@ -129,9 +128,9 @@ List<UserComment> parseComments(String body) => html
     .map(
       (comment) => UserComment(
         image: comment.attr('img.comment-author-image', 'src') ?? '',
-        text: _cleanComment(comment.textOf('span.comment-content')),
-        name: _cleanComment(comment.textOf('div.comment-author-name > a')),
-        time: comment.textOf('p.comment-date')?.split(' ').first ?? '',
+        text: _commentText(comment, '.comment-content'),
+        name: _commentText(comment, '.comment-author-name'),
+        time: comment.textOf('.comment-date')?.split(' ').first ?? '',
       ),
     )
     .where((comment) => comment.text.isNotEmpty)
@@ -313,6 +312,7 @@ Anime? _parseAnime(Element element) {
     link: AnimeWorldEndPoints.resolve(href),
     thumbnail: element.image ?? element.backgroundImage ?? '',
     rank: element.textOf('i.rank'),
+    description: element.textOf('div.info > p'),
   );
 }
 
@@ -335,9 +335,18 @@ Element? _widgetByTitle(List<Element> widgets, String title) => widgets
     )
     .firstOrNull;
 
-/// The title of the widget that contains [element].
+/// The title with the season of the anime, such as "Uscite Inverno 2027".
+String _upcomingTitle(Element? upcoming) {
+  const title = 'Prossime uscite';
+  final season = _widgetTitle(upcoming)
+      ?.replaceFirst(RegExp(r'^(prossime )?uscite', caseSensitive: false), '')
+      .trim();
+  return season == null || season.isEmpty ? title : '$title · $season';
+}
+
+/// The title of the widget that contains [element], or that is it.
 String? _widgetTitle(Element? element) {
-  for (var parent = element?.parent; parent != null; parent = parent.parent) {
+  for (var parent = element; parent != null; parent = parent.parent) {
     if (parent.classes.contains('widget')) {
       return parent.textOf('div.widget-title > div.title');
     }
@@ -345,8 +354,15 @@ String? _widgetTitle(Element? element) {
   return null;
 }
 
-String _cleanComment(String? text) =>
-    (text ?? '').replaceAll(_emojiImage, '').replaceAll(_spaces, ' ').trim();
+/// The text of a part of a comment, where the emojis are images.
+String _commentText(Element comment, String selector) {
+  final element = comment.querySelector(selector);
+  if (element == null) return '';
+  for (final image in element.querySelectorAll('img')) {
+    image.replaceWith(Text(image.attributes['alt'] ?? ''));
+  }
+  return element.text.replaceAll(_spaces, ' ').trim();
+}
 
 extension on Element {
   /// The address of the first image.

@@ -30,11 +30,11 @@ void main() {
     testWidgets('shows its sections', (tester) async {
       await tester.openApp();
 
-      expect(find.text('Raccomandati'), findsOneWidget);
+      expect(find.text('Primo nella top di oggi'), findsOneWidget);
       expect(find.text('Top anime'), findsOneWidget);
       expect(find.text('Continua a guardare'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('Inverno 2027'),
+        find.text('Prossime uscite · Inverno 2027'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
@@ -60,7 +60,7 @@ void main() {
       offline = false;
       await tester.tapAndSettle(find.text('Riprova'));
       expect(find.byType(DefaultErrorPage), findsNothing);
-      expect(find.text('Raccomandati'), findsOneWidget);
+      expect(find.text('Primo nella top di oggi'), findsOneWidget);
     });
   });
 
@@ -132,7 +132,7 @@ void main() {
   group('anime', () {
     testWidgets('added to the list is shown in the home', (tester) async {
       await tester.openApp();
-      await tester.tapAndSettle(find.text('day-1'));
+      await tester.tapAndSettle(find.text('day-1').last);
       expect(find.text('Titolo'), findsOneWidget);
       expect(find.text('Guarda episodio 1'), findsOneWidget);
       expect(find.text('Episodio 12'), findsOneWidget);
@@ -153,7 +153,7 @@ void main() {
 
     testWidgets('shows its details and the similar ones', (tester) async {
       await tester.openApp();
-      await tester.tapAndSettle(find.text('day-1'));
+      await tester.tapAndSettle(find.text('day-1').last);
       await tester.tapAndSettle(find.text('Dettagli'));
       expect(find.text('Una lunga storia'), findsOneWidget);
       expect(find.text('24 min/ep'), findsOneWidget);
@@ -176,7 +176,7 @@ void main() {
             loading: loading,
           );
           await tester.openApp();
-          await tester.tapAndSettle(find.text('day-1'));
+          await tester.tapAndSettle(find.text('day-1').last);
 
           expect(find.text('Episodio 1'), findsOneWidget);
           expect(find.text('Episodio 12'), findsOneWidget);
@@ -190,8 +190,8 @@ void main() {
 
     testWidgets('changes server', (tester) async {
       await tester.openApp();
-      await tester.tapAndSettle(find.text('day-1'));
-      await tester.tapAndSettle(find.textContaining('Server: '));
+      await tester.tapAndSettle(find.text('day-1').last);
+      await tester.tapAndSettle(find.byIcon(Icons.dns_outlined));
       await tester.tapAndSettle(find.text('Streamtape'));
       await tester.tapAndSettle(find.text('Chiudi'));
 
@@ -219,14 +219,14 @@ void main() {
     await tester.settle();
 
     expect(find.text('Tema').hitTestable(), findsNothing);
-    expect(find.text('Raccomandati').hitTestable(), findsOneWidget);
+    expect(find.text('Primo nella top di oggi').hitTestable(), findsOneWidget);
   });
 
   testWidgets('on a tablet the bar is at the side, also inside an anime', (
     tester,
   ) async {
     await tester.openApp(tablet);
-    await tester.tapAndSettle(find.text('day-1'));
+    await tester.tapAndSettle(find.text('day-1').last);
     expect(find.text('Guarda episodio 1'), findsOneWidget);
     expect(find.text('Episodio 1'), findsOneWidget);
 
@@ -267,17 +267,16 @@ void main() {
 
     testWidgets('the home follows the focused anime', (tester) async {
       await tester.openApp(television);
-      expect(focusedText(tester), 'slide');
-
-      await press(tester, [down]);
       expect(focusedText(tester), '1 day-1');
       // On its card, and at the top of the page.
       expect(find.text('day-1'), findsNWidgets(2));
 
       await press(tester, [right]);
       expect(focusedText(tester), '2 day-2');
+      await press(tester, [down]);
+      expect(focusedText(tester), '1 week-1');
       await press(tester, [up]);
-      expect(focusedText(tester), 'slide');
+      expect(focusedText(tester), contains('day-'));
     });
 
     testWidgets('the bar opens on the current page, and closes going back', (
@@ -314,7 +313,7 @@ void main() {
       await press(tester, [ok]);
       expect(focusedText(tester), 'Guarda episodio 1');
 
-      await press(tester, [down, down]);
+      await press(tester, [down]);
       expect(focusedText(tester), startsWith('Episodio'));
       await tester.sendKeyDownEvent(ok);
       await tester.sendKeyRepeatEvent(ok);

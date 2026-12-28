@@ -8,11 +8,15 @@ class AppDialog extends StatelessWidget {
   final Widget child;
   final String closeLabel;
 
+  /// Whether the button that closes the dialog has the focus at the start.
+  final bool autofocusClose;
+
   const AppDialog({
     super.key,
     required this.title,
     required this.child,
     this.closeLabel = 'Chiudi',
+    this.autofocusClose = false,
   });
 
   @override
@@ -32,6 +36,7 @@ class AppDialog extends StatelessWidget {
       actions: [
         Pressable.outlined(
           onTap: () => Navigator.of(context).pop(),
+          autofocus: autofocusClose,
           radius: 12,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),

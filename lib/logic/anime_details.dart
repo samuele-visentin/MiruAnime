@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
+import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
 import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/backend/models/server.dart';
@@ -36,6 +37,7 @@ class AnimeDetails extends ChangeNotifier {
   AnimeWorldSpecificAnime? _anime;
   Object? _error;
   AnimeDatabase? _saved;
+  WatchProgress? _progress;
   int _server = 0;
   bool _disposed = false;
   StreamSubscription<AnimeDatabase?>? _subscription;
@@ -61,11 +63,32 @@ class AnimeDetails extends ChangeNotifier {
 
   /// The last episode opened by the user, if the current server has it.
   AnimeWorldEpisode? get lastWatched => episodes
-      .where((episode) => episode.title == _saved?.currentEpisode)
+      .where(
+        (episode) =>
+            episode.title == (_progress?.episode ?? _saved?.currentEpisode),
+      )
       .firstOrNull;
 
-  /// The episode to start from.
-  AnimeWorldEpisode? get nextToWatch => lastWatched ?? episodes.firstOrNull;
+  /// The episode to start from: the last one or, if the user finished it, the
+  /// following.
+  AnimeWorldEpisode? get nextToWatch {
+    final last = lastWatched;
+    if (last == null) return episodes.firstOrNull;
+    if (!(_progress?.isFinished ?? false)) return last;
+    return episodes.elementAtOrNull(episodes.indexOf(last) + 1) ?? last;
+  }
+
+  /// Whether the user has already started [nextToWatch], without finishing it.
+  bool get isResuming =>
+      lastWatched != null && !(_progress?.isFinished ?? false);
+
+  /// Where the user left [episode].
+  Duration positionOf(AnimeWorldEpisode episode) => switch (_progress) {
+    WatchProgress(isFinished: false, :final position) && final progress
+        when progress.episode == episode.title =>
+      position,
+    _ => Duration.zero,
+  };
 
   /// The image of [episode], or null if there is none.
   String? imageOf(AnimeWorldEpisode episode) {
@@ -86,8 +109,10 @@ class AnimeDetails extends ChangeNotifier {
     try {
       final url = _url ??= await _scraper.getRandomAnime();
       final anime = await _scraper.getSpecificAnimePage(url);
+      final progress = await WatchProgress.load(anime.animeID);
       if (_disposed) return;
       _anime = anime;
+      _progress = progress;
       _server = 0;
       _subscription = _library.watch(anime.animeID).listen((saved) {
         _saved = saved;
@@ -125,6 +150,8 @@ class AnimeDetails extends ChangeNotifier {
     final anime = _anime!;
     if (isSaved) {
       _library.remove(anime.animeID);
+      _progress = null;
+      WatchProgress.forget(anime.animeID);
       _report(_sync.paused(anime));
     } else {
       _library.add(anime, url: _url!);
@@ -133,8 +160,22 @@ class AnimeDetails extends ChangeNotifier {
   }
 
   void markWatched(AnimeWorldEpisode episode) {
+    _setProgress(WatchProgress(episode.title, position: positionOf(episode)));
     _library.markWatched(_anime!, episode, url: _url!);
     _report(_sync.watched(_anime!, episode));
+  }
+
+  /// Remembers that the user is at [position] of [episode].
+  void saveProgress(
+    AnimeWorldEpisode episode,
+    Duration position,
+    Duration duration,
+  ) => _setProgress(WatchProgress.at(episode, position, duration));
+
+  void _setProgress(WatchProgress progress) {
+    _progress = progress;
+    progress.save(_anime!.animeID);
+    _notify();
   }
 
   Future<void> _report(Future<List<String>> update) async {

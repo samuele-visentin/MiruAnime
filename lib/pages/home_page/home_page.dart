@@ -10,7 +10,9 @@ import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/updater/app_updater.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/home_page/home_content.dart';
+import 'package:miru_anime/pages/home_page/featured_anime.dart';
 import 'package:miru_anime/pages/home_page/tv_home_content.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/refresh_indicator.dart';
 import 'package:miru_anime/widgets/skeleton.dart';
@@ -103,35 +105,29 @@ class _HomeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formFactor = FormFactor.of(context);
     final padding = context.pagePadding;
     return Skeleton(
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(padding.left, padding.top, 0, 0),
+        padding: EdgeInsets.zero,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(right: 20),
-            child: SkeletonBox(height: 240, radius: 20),
+          // The title and the button of the recommended anime.
+          Container(
+            height: FormFactor.of(context).isTv
+                ? TvHomeContent.headerHeight
+                : FeaturedAnime.heightOf(context),
+            padding: padding.copyWith(bottom: 10),
+            alignment: Alignment.bottomLeft,
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                SkeletonBox(width: 220, height: 64),
+                SkeletonBox(width: 62, height: AppButton.height, radius: 16),
+              ],
+            ),
           ),
-          for (var row = 0; row < 3; row++) ...[
-            const SizedBox(height: 28),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: SkeletonBox(width: 180, height: 20, radius: 6),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: formFactor.posterWidth * 1.42,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: 10,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, _) =>
-                    SkeletonBox(width: formFactor.posterWidth, height: 0),
-              ),
-            ),
-          ],
+          for (var row = 0; row < 3; row++) const AnimeRowSkeleton(),
         ],
       ),
     );

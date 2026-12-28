@@ -6,6 +6,7 @@ import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
+import 'package:miru_anime/backend/globals/video_quality.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 
@@ -13,11 +14,19 @@ class AppVideoPlayer extends StatefulWidget {
   final AnimeWorldEpisode episode;
   final ServerName nameServer;
   final String animeName;
+
+  /// Where the video starts.
+  final Duration startAt;
+
+  /// Called every few seconds while the video plays.
+  final void Function(Duration position, Duration duration)? onProgress;
   const AppVideoPlayer({
     super.key,
     required this.episode,
     required this.nameServer,
     required this.animeName,
+    this.startAt = Duration.zero,
+    this.onProgress,
   });
 
   @override
@@ -28,10 +37,20 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   AnimeWorldEpisode get _episode => widget.episode;
   ServerName get _name => widget.nameServer;
   static const _seekStep = Duration(seconds: 10);
+  static const _progressStep = Duration(seconds: 5);
 
   late final Future<void> _url;
   late final BetterPlayerController _controller;
   final GlobalKey _key = GlobalKey();
+
+  /// The last position given to [AppVideoPlayer.onProgress].
+  late Duration _reported = widget.startAt;
+
+  /// From the highest, empty if the video has only one.
+  List<VideoQuality> _qualities = const [];
+
+  /// What the menu of the player shows, with the current one selected.
+  final _resolutions = <String, String>{};
 
   @override
   void initState() {
@@ -40,6 +59,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
       BetterPlayerConfiguration(
         fit: BoxFit.contain,
         autoPlay: true,
+        startAt: widget.startAt,
         allowedScreenSleep: false,
         fullScreenByDefault: !Device.isTv,
         showPlaceholderUntilPlay: true,
@@ -47,6 +67,20 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         deviceOrientationsAfterFullScreen: Device.orientations,
         aspectRatio: 16 / 9,
         autoDispose: true,
+        // The texts are in Italian like the rest of the app, whatever language
+        // the player looks for.
+        translations: [
+          for (final language in const ['it', 'en'])
+            BetterPlayerTranslations(
+              languageCode: language,
+              generalDefaultError: 'Il video non si apre',
+              generalNone: 'Nessuno',
+              generalDefault: 'Predefinito',
+              generalRetry: 'Riprova',
+              overflowMenuPlaybackSpeed: 'Velocità',
+              overflowMenuQuality: 'Qualità',
+            ),
+        ],
         errorBuilder: (_, errorMessage) => _VideoError(
           [
             errorMessage,
@@ -76,11 +110,22 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
 
   Future<void> _loadVideo() async {
     final video = await AnimeWorldScraper().getUrlVideo(_episode, _name);
+    _qualities = await loadHlsQualities(video);
+    for (final quality in _qualities) {
+      _resolutions[quality.label] = quality.url;
+    }
     // The user may have closed the page, and with it the controller.
     if (!mounted) return;
     _controller.addEventsListener(changeAspectRatio);
+    _controller.addEventsListener(_reportProgress);
+    final best = _qualities.firstOrNull;
     await _controller.setupDataSource(
-      BetterPlayerDataSource.network(video.urlVideo, headers: video.headers),
+      BetterPlayerDataSource.network(
+        best?.url ?? video.urlVideo,
+        headers: video.headers,
+        qualities: _resolutions,
+        videoFormat: best == null ? null : BetterPlayerVideoFormat.hls,
+      ),
     );
   }
 
@@ -89,8 +134,33 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
       final video = _controller.videoPlayerController?.value;
       if (video != null) {
         _controller.setOverriddenAspectRatio(video.aspectRatio);
+        _showOnlyQuality(video.size);
       }
     }
+  }
+
+  void _reportProgress(BetterPlayerEvent event) {
+    final video = _controller.videoPlayerController?.value;
+    final duration = video?.duration;
+    // At the start, and while the quality changes, the position is zero.
+    if (video == null || duration == null || video.position == Duration.zero) {
+      return;
+    }
+    final isFinished =
+        event.betterPlayerEventType == BetterPlayerEventType.finished;
+    if (!isFinished && (video.position - _reported).abs() < _progressStep) {
+      return;
+    }
+    _reported = isFinished ? duration : video.position;
+    widget.onProgress?.call(_reported, duration);
+  }
+
+  /// Without a list of qualities, the menu shows the one of the video.
+  void _showOnlyQuality(Size? size) {
+    final url = _controller.betterPlayerDataSource?.url;
+    if (_resolutions.isNotEmpty || url == null) return;
+    if (size == null || size.isEmpty) return;
+    _resolutions[qualityLabel(size.width.round(), size.height.round())] = url;
   }
 
   @override

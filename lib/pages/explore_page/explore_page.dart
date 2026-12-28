@@ -130,7 +130,10 @@ class _Shortcuts extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.only(bottom: padding.bottom),
       children: [
-        Padding(padding: context.sidePadding.copyWith(top: 8), child: _tiles()),
+        Padding(
+          padding: context.sidePadding.copyWith(top: 8),
+          child: _tiles(context),
+        ),
         const SectionTitle('Categorie'),
         _wrap(context, [
           for (final section in _categories)
@@ -140,25 +143,29 @@ class _Shortcuts extends StatelessWidget {
             ),
         ]),
         const SectionTitle('Generi'),
-        _wrap(context, [
-          for (final genre in Genre.values)
-            AppButton(
-              label: genre.name,
-              leading: SvgPicture.asset(
-                genre.iconAsset,
-                width: 20,
-                height: 20,
-                colorFilter: ColorFilter.mode(
-                  context.colors.secondary,
-                  BlendMode.srcIn,
+        Padding(
+          padding: context.sidePadding.copyWith(top: 6),
+          child: _columns([
+            for (final genre in Genre.values)
+              AppButton(
+                label: genre.name,
+                leading: SvgPicture.asset(
+                  genre.iconAsset,
+                  width: 20,
+                  height: 20,
+                  colorFilter: ColorFilter.mode(
+                    context.colors.secondary,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                alignStart: true,
+                onTap: () => openPage(
+                  context,
+                  GenericPage(url: genre.url, name: genre.name),
                 ),
               ),
-              onTap: () => openPage(
-                context,
-                GenericPage(url: genre.url, name: genre.name),
-              ),
-            ),
-        ]),
+          ], tabletColumns: 4),
+        ),
       ],
     );
   }
@@ -171,57 +178,59 @@ class _Shortcuts extends StatelessWidget {
     child: Wrap(spacing: 10, runSpacing: 10, children: children),
   );
 
-  /// Tiles of the same size, in two or three columns.
-  Widget _tiles() => LayoutBuilder(
-    builder: (context, constraints) {
-      const spacing = 10.0;
-      final columns = FormFactor.of(context).isPhone ? 2 : 3;
-      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      Widget tile(String label, IconData icon, VoidCallback onTap) => SizedBox(
-        width: width.floorToDouble(),
-        child: AppButton(
-          label: label,
-          icon: icon,
-          alignStart: true,
-          onTap: onTap,
-        ),
+  /// Buttons of the same size, in two columns on phones.
+  static Widget _columns(List<Widget> buttons, {int tabletColumns = 3}) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          const spacing = 10.0;
+          final columns = FormFactor.of(context).isPhone ? 2 : tabletColumns;
+          final width =
+              (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          return Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              for (final button in buttons)
+                SizedBox(width: width.floorToDouble(), child: button),
+            ],
+          );
+        },
       );
-      return Wrap(
-        spacing: spacing,
-        runSpacing: spacing,
-        children: [
-          tile(
-            'Ultimi episodi',
-            Icons.tv_rounded,
-            () => _openSection(context, AnimeSection.last),
-          ),
-          tile(
-            'Nuove aggiunte',
-            Icons.add_rounded,
-            () => _openSection(context, AnimeSection.newAdded),
-          ),
-          tile(
-            'In corso',
-            Icons.schedule_rounded,
-            () => _openSection(context, AnimeSection.ongoing),
-          ),
-          tile(
-            'Prossime uscite',
-            Icons.calendar_month_rounded,
-            () => openPage(context, const UpcomingPage()),
-          ),
-          tile(
-            'News',
-            Icons.newspaper_rounded,
-            () => openPage(context, const NewsPage()),
-          ),
-          tile(
-            'Casuale',
-            Icons.shuffle_rounded,
-            () => openPage(context, const AnimePage.random()),
-          ),
-        ],
-      );
-    },
-  );
+
+  Widget _tiles(BuildContext context) {
+    Widget tile(String label, IconData icon, VoidCallback onTap) =>
+        AppButton(label: label, icon: icon, alignStart: true, onTap: onTap);
+    return _columns([
+      tile(
+        'Ultimi episodi',
+        Icons.tv_rounded,
+        () => _openSection(context, AnimeSection.last),
+      ),
+      tile(
+        'Nuove aggiunte',
+        Icons.add_rounded,
+        () => _openSection(context, AnimeSection.newAdded),
+      ),
+      tile(
+        'In corso',
+        Icons.schedule_rounded,
+        () => _openSection(context, AnimeSection.ongoing),
+      ),
+      tile(
+        'Prossime uscite',
+        Icons.calendar_month_rounded,
+        () => openPage(context, const UpcomingPage()),
+      ),
+      tile(
+        'News',
+        Icons.newspaper_rounded,
+        () => openPage(context, const NewsPage()),
+      ),
+      tile(
+        'Casuale',
+        Icons.shuffle_rounded,
+        () => openPage(context, const AnimePage.random()),
+      ),
+    ]);
+  }
 }

@@ -48,6 +48,16 @@ void main() {
       expect(http.requests, hasLength(3));
     });
 
+    test('ignores a cookie that is not valid', () async {
+      final http = FakeHttp(
+        (request) => request.uri.path == '/'
+            ? redirect('/home', cookie: '=;;')
+            : page('ok'),
+      );
+
+      expect((await clientFor(http).getPage('$site/')).data, 'ok');
+    });
+
     test('gives up on endless redirects', () async {
       final http = FakeHttp((_) => redirect('/'));
 
@@ -64,6 +74,57 @@ void main() {
       await clientFor(http).getPage('https://www.animeworld.tv/play/x.id');
 
       expect(http.urls, ['$site/play/x.id']);
+    });
+  });
+
+  group('the other requests', () {
+    // The cookie of the site can expire at any moment, not only on a page.
+    FakeHttp withCookie(String answer) => FakeHttp(
+      (request) => request.headers['cookie'] == null
+          ? page(
+              "<script>document.cookie = 'a=1; path=/'; "
+              'document.cookie = `b=2`;location.reload()</script>',
+            )
+          : json(answer),
+    );
+
+    test('get the cookies of the site too', () async {
+      final http = withCookie('{"ok": 1}');
+
+      expect(await clientFor(http).getJson('$site/api'), {'ok': 1});
+      expect(http.urls, ['$site/api', '$site/api']);
+      expect(http.requests.last.headers['cookie'], 'a=1; b=2');
+    });
+
+    test('are repeated in the same way after getting them', () async {
+      final http = withCookie('done');
+      final body = await clientFor(http)
+          .post('$site/comments', headers: {'csrf-token': 't'});
+
+      expect(body, 'done');
+      expect(http.requests.map((request) => request.method), ['POST', 'POST']);
+      expect(http.requests.last.headers['csrf-token'], 't');
+    });
+
+    test('never send the cookies to another site', () async {
+      final http = FakeHttp(
+        (request) => request.uri.host == 'www.animeworld.ac'
+            ? redirect('https://other.site/x', cookie: 'a=1; Path=/')
+            : json('{}'),
+      );
+      await clientFor(http).getJson('$site/api');
+
+      expect(http.requests.last.uri.host, 'other.site');
+      expect(http.requests.last.headers['cookie'], isNull);
+    });
+
+    test('explain an answer that is not valid', () async {
+      for (final answer in ['<html>Errore</html>', '[]']) {
+        await expectLater(
+          clientFor(FakeHttp((_) => page(answer))).getJson('$site/api'),
+          throwsA(isA<AnimeWorldException>()),
+        );
+      }
     });
   });
 

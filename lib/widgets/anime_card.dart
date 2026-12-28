@@ -11,12 +11,12 @@ import 'package:miru_anime/widgets/pressable.dart';
 String episodeLabel(String? episode) =>
     episode == null || episode == '-' ? 'Da iniziare' : 'Episodio $episode';
 
-/// The poster of an anime, with its title.
+/// The poster of an anime, with its title centered below.
 ///
 /// The episode, if any, comes before the title: in this way, in a row of cards,
 /// both start at the same height however long the titles are.
 class AnimeCard extends StatelessWidget {
-  static const _posterRatio = 1.42;
+  static const posterRatio = 1.42;
   static const _radius = 12.0;
 
   final Anime anime;
@@ -42,7 +42,7 @@ class AnimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = width * _posterRatio;
+    final height = width * posterRatio;
     return Pressable(
       onTap: () => openAnime(context, anime),
       onLongPress: () => openPage(context, ViewImage(url: anime.thumbnail)),
@@ -51,7 +51,6 @@ class AnimeCard extends StatelessWidget {
       builder: (context, isFocused) => SizedBox(
         width: width,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             FocusRing(
               isVisible: isFocused,
@@ -81,7 +80,13 @@ class AnimeCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
             ],
-            Text(anime.title, style: context.texts.titleSmall),
+            Text(
+              anime.title,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: context.texts.titleSmall,
+            ),
           ],
         ),
       ),

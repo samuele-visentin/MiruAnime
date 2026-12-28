@@ -28,6 +28,9 @@ extension EpisodeActions on AnimeDetails {
         episode: episode,
         nameServer: server,
         animeName: anime!.title,
+        startAt: positionOf(episode),
+        onProgress: (position, duration) =>
+            saveProgress(episode, position, duration),
       ),
     );
     markWatched(episode);

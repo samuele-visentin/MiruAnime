@@ -8,25 +8,6 @@ import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 
-/// The button to change server, hidden if there is nothing to choose.
-class ServerButton extends StatelessWidget {
-  final AnimeDetails details;
-  const ServerButton(this.details, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final server = details.server;
-    if (server == null) return const SizedBox.shrink();
-    return AppButton(
-      label: 'Server: ${server.name.label}',
-      icon: Icons.dns_outlined,
-      onTap: details.servers.length > 1
-          ? () => details.chooseServer(context)
-          : null,
-    );
-  }
-}
-
 /// The episodes in one or two columns, with all their actions.
 class SliverEpisodes extends StatelessWidget {
   final AnimeDetails details;
@@ -40,15 +21,12 @@ class SliverEpisodes extends StatelessWidget {
       padding: context.sidePadding,
       sliver: SliverMainAxisGroup(
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            sliver: SliverToBoxAdapter(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: episodes.isEmpty
-                    ? const Text('Non ci sono episodi')
-                    : ServerButton(details),
-              ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: episodes.isEmpty
+                  ? const Text('Non ci sono episodi')
+                  : null,
             ),
           ),
           SliverGrid.builder(

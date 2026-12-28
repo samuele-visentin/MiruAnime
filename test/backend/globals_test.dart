@@ -11,6 +11,7 @@ import 'package:miru_anime/backend/globals/video_url.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/backend/sites/animeworld/search_filter.dart';
+import 'package:miru_anime/pages/explore_page/genre.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/backend/updater/app_updater.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
@@ -94,6 +95,18 @@ void main() {
   group('filters', () {
     test('only the standard order is selected at the start', () {
       expect(AnimeWorldFilters().query, '&sort=0');
+    });
+
+    test('the genres are always in alphabetical order', () {
+      for (final names in [
+        [for (final genre in Genre.values) genre.name],
+        [
+          for (final genre in AnimeWorldFilters().genres.options.skip(1))
+            genre.label,
+        ],
+      ]) {
+        expect(names, [...names]..sort());
+      }
     });
 
     test('query has every selected option, until the reset', () {

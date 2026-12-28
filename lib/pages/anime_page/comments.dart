@@ -7,6 +7,7 @@ import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 
 class SliverComments extends StatefulWidget {
   final Future<List<UserComment>> Function() load;
@@ -31,9 +32,7 @@ class _SliverCommentsState extends State<SliverComments> {
         future: _comments,
         builder: (_, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const SliverToBoxAdapter(
-              child: Center(child: CircularProgressIndicator()),
-            );
+            return const SliverToBoxAdapter(child: _CommentsSkeleton());
           }
           if (snapshot.hasError) {
             return SliverToBoxAdapter(
@@ -58,6 +57,22 @@ class _SliverCommentsState extends State<SliverComments> {
       ),
     );
   }
+}
+
+class _CommentsSkeleton extends StatelessWidget {
+  const _CommentsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Skeleton(
+    child: Column(
+      spacing: 12,
+      children: [
+        SkeletonBox(height: 130, radius: _Comment._radius),
+        SkeletonBox(height: 130, radius: _Comment._radius),
+        SkeletonBox(height: 130, radius: _Comment._radius),
+      ],
+    ),
+  );
 }
 
 /// An error that concerns only a part of the page.

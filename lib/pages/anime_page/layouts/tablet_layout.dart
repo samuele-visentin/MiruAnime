@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/anime_details.dart';
@@ -55,7 +54,6 @@ class TabletAnimeLayout extends StatelessWidget {
   }
 
   Widget _summary(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -64,17 +62,11 @@ class TabletAnimeLayout extends StatelessWidget {
       const SizedBox(height: 18),
       AnimePoster(url: anime.image, width: 210),
       const SizedBox(height: 18),
-      Text(anime.title, style: context.texts.headlineSmall),
+      AnimeTitle(anime.title),
       const SizedBox(height: 8),
       AnimeSummary(anime.info),
       const SizedBox(height: 18),
-      Row(
-        spacing: 12,
-        children: [
-          Expanded(child: ResumeButton(details)),
-          SaveButton(details, isCompact: true),
-        ],
-      ),
+      PlayActions(details),
     ],
   );
 }

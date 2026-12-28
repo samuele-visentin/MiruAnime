@@ -8,6 +8,7 @@ import 'package:miru_anime/backend/sites/account/account_session.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/myanimelist/myanimelist.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/pages/settings_page/data_settings.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/segmented_tabs.dart';
@@ -22,6 +23,9 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   var _player = CustomPlayer.player;
+
+  /// Makes the accounts read again if they are connected.
+  var _resets = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           _AccountSetting(
+            key: ValueKey('AniList$_resets'),
             name: 'AniList',
             logo: 'assets/images/AniList_logo.png',
             isLogged: () => Anilist.isLogged,
@@ -72,6 +77,7 @@ class _SettingsPageState extends State<SettingsPage> {
             logOut: () => Anilist.session.logOut(),
           ),
           _AccountSetting(
+            key: ValueKey('MyAnimeList$_resets'),
             name: 'MyAnimeList',
             logo: 'assets/images/MyAnimeList_Logo.png',
             isLogged: () => MyAnimeList.isLogged,
@@ -85,6 +91,17 @@ class _SettingsPageState extends State<SettingsPage> {
             style: context.texts.bodySmall!.copyWith(
               color: context.colors.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 26),
+          DataSettings(
+            onReset: () {
+              theme.setTheme = TypeTheme.values.first;
+              if (!mounted) return;
+              setState(() {
+                _player = CustomPlayer.player;
+                _resets++;
+              });
+            },
           ),
         ],
       ),
@@ -145,6 +162,7 @@ class _AccountSetting extends StatefulWidget {
   final void Function() logOut;
 
   const _AccountSetting({
+    super.key,
     required this.name,
     required this.logo,
     required this.isLogged,

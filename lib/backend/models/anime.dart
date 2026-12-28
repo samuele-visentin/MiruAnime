@@ -7,12 +7,16 @@ class Anime {
   final String? rank;
   final String? info;
 
+  /// The plot, that the site gives only for the recommended anime.
+  final String? description;
+
   Anime({
     required this.thumbnail,
     required this.title,
     required this.link,
     this.rank,
     this.info,
+    this.description,
   });
 
   factory Anime.fromDatabase(AnimeDatabase db) {
