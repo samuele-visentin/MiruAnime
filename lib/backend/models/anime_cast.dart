@@ -1,4 +1,3 @@
-
 class AnimeCast {
   final String animeCharImg;
   final String animeCharName;
@@ -7,6 +6,6 @@ class AnimeCast {
   AnimeCast({
     required this.animeCharImg,
     required this.animeCharName,
-    required this.role
+    required this.role,
   });
 }

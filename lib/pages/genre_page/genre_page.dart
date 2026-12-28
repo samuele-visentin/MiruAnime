@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/pages/generic_section/generic_page.dart';
@@ -240,15 +240,15 @@ class _GenrePageState extends State<GenrePage> {
   }
 
   Widget genreCard({
-    required final String genreTitle,
-    required final String svgAssetPath,
-    required final String url,
+    required String genreTitle,
+    required String svgAssetPath,
+    required String url,
   }) {
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(PageRouteBuilder(
-            pageBuilder: (_, __, ___) => GenericPage(
-                  url: '$url?page=',
+            pageBuilder: (_, _, _) => GenericPage(
+                  url: AnimeWorldEndPoints.paged(url),
                   name: genreTitle,
                   route: '',
                 ),

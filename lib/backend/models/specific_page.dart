@@ -2,12 +2,7 @@ import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/backend/models/server.dart';
 
-enum AnimeState {
-  undefined,
-  toBeRelease,
-  finish,
-  ongoing
-}
+enum AnimeState { undefined, toBeRelease, finish, ongoing }
 
 class AnimeWorldSpecificAnime {
   final List<AnimeWorldServer> servers;
@@ -37,8 +32,12 @@ class AnimeWorldSpecificAnime {
     required this.state,
     required this.nextEpisode,
     this.anilistLink,
-    this.myanimelistLink
+    this.myanimelistLink,
   });
+
+  /// Whether nothing is left to watch after [episode].
+  bool isCompletedBy(AnimeWorldEpisode episode) =>
+      episode.isFinal && state == AnimeState.finish;
 }
 
 class Href {
@@ -60,7 +59,6 @@ class DetailAnime {
   final String views;
   final Href status;
 
-
   DetailAnime({
     required this.audio,
     required this.categoria,
@@ -72,6 +70,6 @@ class DetailAnime {
     required this.studio,
     required this.views,
     required this.voto,
-    required this.status
+    required this.status,
   });
 }

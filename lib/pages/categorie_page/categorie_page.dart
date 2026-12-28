@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/pages/generic_section/generic_page.dart';
 import 'package:miru_anime/utils/transition.dart';
@@ -13,14 +13,14 @@ class CategoriesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget section(final String name, final String url) {
+    Widget section(String name, String url) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: GestureDetector(
           onTap: () {
             Navigator.of(context).push(
               PageRouteBuilder(
-                pageBuilder: (_,__,___) => GenericPage(url: url, name: name, route: ''),
+                pageBuilder: (_,_,_) => GenericPage(url: url, name: name, route: ''),
                 transitionsBuilder: transitionBuilder
               )
             );

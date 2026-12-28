@@ -1,13 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
-import 'package:miru_anime/widgets/refresh_indicator.dart';
-import 'package:miru_anime/widgets/shimmer_gridview_anime.dart';
+import 'package:miru_anime/logic/paged_list.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/gridview_anime.dart';
+import 'package:miru_anime/widgets/paged_list_view.dart';
+import 'package:miru_anime/widgets/shimmer_gridview_anime.dart';
 import 'package:miru_anime/widgets/underline_title_close_button.dart';
-import 'package:miru_anime/widgets/default_error_page.dart';
-
 
 class GenericPage extends StatefulWidget {
   final String url;
@@ -18,7 +17,7 @@ class GenericPage extends StatefulWidget {
     super.key,
     required this.url,
     required this.name,
-    required this.route
+    required this.route,
   });
 
   @override
@@ -26,83 +25,41 @@ class GenericPage extends StatefulWidget {
 }
 
 class _GenericPageState extends State<GenericPage> {
-
-  int page = 1;
-  late Future<void> future;
-  late final List<Anime> animeList;
-  final ScrollController _controller = ScrollController();
-  String get url => widget.url;
-  String get name => widget.name;
-  String get route => widget.route;
-  bool loading = false;
-  int maxPage = 1;
+  final _controller = ScrollController();
+  late final _anime = PagedList<Anime>((page) async {
+    final data = await AnimeWorldScraper().getGenericPageInfo(
+      '${widget.url}$page',
+    );
+    return (items: data.list, maxPage: data.maxPage);
+  });
 
   @override
   void initState() {
     super.initState();
-    future = AnimeWorldScraper().getGenericPageInfo('$url$page').then((value) {
-      maxPage = value.maxPage;
-      animeList = value.list;
-      return;
-    });
-    _controller.addListener(_listener);
+    _anime.refresh();
   }
 
   @override
-  void dispose(){
+  void dispose() {
+    _anime.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  void _listener() {
-    if(page == maxPage) return;
-    if(_controller.position.maxScrollExtent <= _controller.position.pixels + 400) {
-      if (loading) return;
-      loading = true;
-      ++page;
-      AnimeWorldScraper().getGenericPage('$url$page').then((value) async {
-        if (!mounted) return;
-        setState(() {
-          animeList.addAll(value);
-        });
-        await Future.delayed(const Duration(milliseconds: 150)); //we wait so the build function can execute before the listener does another fetch
-        loading = false;
-      });
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      route: route,
+      route: widget.route,
       scrollController: _controller,
-      child: AppRefreshIndicator(
-        onRefresh: () async {
-          page = 1;
-          future = AnimeWorldScraper().getGenericPage('$url$page');
-          setState(() {});
-        },
-        child: Column(
-          children: [
-            UnderlineTitleWithCloseButton(text: '$name  •  Page: $page'),
-            Expanded(
-              child: FutureBuilder<void>(
-                future: future,
-                builder: (_, final snap) {
-                  switch (snap.connectionState) {
-                    case ConnectionState.none:
-                    case ConnectionState.waiting:
-                    case ConnectionState.active:
-                      return const ShimmerGridAnime();
-                    case ConnectionState.done:
-                      return snap.hasError ? DefaultErrorPage(error: snap.error.toString()) :
-                      GridViewAnime(animeList: animeList, controller: _controller);
-                  }
-                },
-              ),
-            ),
-          ],
+      child: PagedListView(
+        list: _anime,
+        controller: _controller,
+        loading: const ShimmerGridAnime(),
+        header: (page) => UnderlineTitleWithCloseButton(
+          text: '${widget.name}  •  Page: $page',
         ),
+        builder: (anime) =>
+            GridViewAnime(animeList: anime, controller: _controller),
       ),
     );
   }

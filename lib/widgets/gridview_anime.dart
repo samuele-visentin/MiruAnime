@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import '../app_theme/app_colors.dart';
 import '../backend/models/anime.dart';
 import '../pages/specific_page/specific_anime.dart';
@@ -22,7 +22,9 @@ class GridViewAnime extends StatelessWidget {
     this.width = 155,
     this.height = 225,
     this.shinkWrap = false,
-    this.scrollPhysics = const BouncingScrollPhysics()
+    this.scrollPhysics = const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
+    ),
   });
 
   @override
@@ -46,14 +48,14 @@ class GridViewAnime extends StatelessWidget {
                 crossAxisCount: 2, childAspectRatio: width/height,
                 mainAxisSpacing: 10, crossAxisSpacing: 15
             ),
-            itemBuilder: (final context, final index) {
+            itemBuilder: (context, index) {
               final anime = animeList[index];
               return GestureDetector(
                 behavior: HitTestBehavior.opaque, //so if the user tab on empty field (like btw image and title) we also obtain the tap invoke
                 onTap: () {
                   Navigator.of(context).push(
                       PageRouteBuilder(
-                          pageBuilder: (_,__,___) => SpecificAnimePage(url: anime.link),
+                          pageBuilder: (_,_,_) => SpecificAnimePage(url: anime.link),
                           transitionsBuilder: transitionBuilder
                       )
                   );
@@ -61,7 +63,7 @@ class GridViewAnime extends StatelessWidget {
                 onLongPress: (){
                   Navigator.of(context).push(
                       PageRouteBuilder(
-                          pageBuilder: (_,__,___) => ViewImage(url: anime.thumbnail),
+                          pageBuilder: (_,_,_) => ViewImage(url: anime.thumbnail),
                           transitionsBuilder: transitionBuilder
                       ));
                 },
@@ -74,7 +76,7 @@ class GridViewAnime extends StatelessWidget {
                         gradient: LinearGradient(
                           colors: [
                             Colors.transparent,
-                            Theme.of(context).colorScheme.secondary.withOpacity(0.7)
+                            Theme.of(context).colorScheme.secondary.withValues(alpha: 0.7)
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,

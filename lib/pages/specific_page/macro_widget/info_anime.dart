@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/pages/generic_section/generic_page.dart';
@@ -93,8 +93,8 @@ class _RowInfo extends StatelessWidget {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).push(PageRouteBuilder(
-            pageBuilder: (_,__,___) => GenericPage(
-              url: '${AnimeWorldEndPoints.sitePrefixNoS}$url&page=',
+            pageBuilder: (_,_,_) => GenericPage(
+              url: AnimeWorldEndPoints.paged(url),
               name: value,
               route: ''
             ),
@@ -129,9 +129,8 @@ class _WrapContent extends StatelessWidget {
         for (final item in list)
           GestureDetector(
               onTap: () => Navigator.of(context).push(PageRouteBuilder(
-                  pageBuilder: (_,__,___) => GenericPage(
-                      url: item.url.contains('?') ? '${AnimeWorldEndPoints.sitePrefixNoS}${item.url}&page=' :
-                          '${AnimeWorldEndPoints.sitePrefixNoS}${item.url}?page=',
+                  pageBuilder: (_,_,_) => GenericPage(
+                      url: AnimeWorldEndPoints.paged(item.url),
                       name: item.name,
                       route: ''
                   ),

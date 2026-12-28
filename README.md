@@ -31,6 +31,21 @@ because app upgrade might corrupt the db).
 - Support Anilist and MyAnimeList to save anime progress
 - Anime cast info
 
+### Development
+
+The app needs Flutter 3.50 or above. Before the first build, create the `.env` file with the keys of
+Anilist and MyAnimeList:
+
+```sh
+cp .env.example .env
+flutter pub get
+flutter test
+```
+
+The tests that use the database are skipped if the
+[ObjectBox library](https://docs.objectbox.io/getting-started#add-objectbox-to-your-project) isn't
+installed on the computer.
+
 ### How the app looks like:
  
 iOS Platform           |  Android Platform  

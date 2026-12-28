@@ -1,45 +1,47 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:miru_anime/backend/globals/http_client.dart';
 import 'package:miru_anime/backend/globals/video_url.dart';
 
 class VvvvidServer {
   static Map<String, String>? _headers;
   static String? _connId;
-  final _dio = Dio();
+  final _dio = sharedDio;
 
   Future<void> _init() async {
     _headers = {
-      'cookie': (await _dio.get('https://www.vvvvid.it/user/login',
-              options: Options(headers: {
-                HttpHeaders.userAgentHeader:
-                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36'
-              })))
-          .headers[HttpHeaders.setCookieHeader]![0]
-          .split(';')[0],
-      HttpHeaders.userAgentHeader:
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36',
+      'cookie': (await _dio.get(
+        'https://www.vvvvid.it/user/login',
+        options: Options(
+          headers: {
+            HttpHeaders.userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36',
+          },
+        ),
+      )).headers[HttpHeaders.setCookieHeader]![0].split(';')[0],
+      HttpHeaders.userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36',
     };
-    _connId = (await _dio.get('https://www.vvvvid.it/user/login',
-            options: Options(headers: _headers)))
-        .data['data']['conn_id'];
+    _connId = (await _dio.get(
+      'https://www.vvvvid.it/user/login',
+      options: Options(headers: _headers),
+    )).data['data']['conn_id'];
   }
 
-  Future<DirectUrlVideo> urlVideo(final String url) async {
+  Future<DirectUrlVideo> urlVideo(String url) async {
     if (_headers == null) {
       await _init();
     }
     return DirectUrlVideo(await _scrape(url), {});
   }
 
-  Future<Response> _dioGet(final String url) =>
+  Future<Response> _dioGet(String url) =>
       _dio.get(url, options: Options(headers: _headers));
 
-  String _decrypt(final String h) {
+  String _decrypt(String h) {
     const g =
         'MNOPIJKL89+/4567UVWXQRSTEFGHABCDcdefYZabstuvopqr0123wxyzklmnghij';
 
-    List<int> f(final List<int> m) {
+    List<int> f(List<int> m) {
       final List<int> l = [];
       var o = 0;
       var b = false;
@@ -100,11 +102,14 @@ class VvvvidServer {
     return d;
   }
 
-  Future<String> _scrape(final String url) async {
+  Future<String> _scrape(String url) async {
     final validUrl = RegExp(
-        r'https?://(?:www\.)?vvvvid.it/(?:#)?(?:!)?(?:show|anime|film|series)/(\d+)/[^/]+/(\d+)/([0-9]+)');
+      r'https?://(?:www\.)?vvvvid.it/(?:#)?(?:!)?(?:show|anime|film|series)/(\d+)/[^/]+/(\d+)/([0-9]+)',
+    );
     final match = validUrl.firstMatch(url);
-    if (match == null) throw ArgumentError('Invalid Url');
+    if (match == null) {
+      throw const VideoUrlException('VVVVID: indirizzo non valido');
+    }
 
     final showId = match.group(1);
     final seasonId = match.group(2);
@@ -115,25 +120,30 @@ class VvvvidServer {
     final res = List<Map<String, dynamic>>.from(
       Map<String, dynamic>.from((await _dioGet(endpoint)).data)['data'],
     );
-    final videoData =
-        res.firstWhere((final episode) => episode['video_id'] == videoId);
+    final videoData = res.firstWhere(
+      (episode) => episode['video_id'] == videoId,
+    );
     for (final quality in ['', '_sd']) {
       final embedCode = videoData['embed_info$quality'];
       if (embedCode == null) continue;
       var embedCodeDecrypted = _decrypt(embedCode)
           .replaceAllMapped(
-              RegExp(r'https?://([^/]+)/z/'), (final m) => 'https://${m[1]}/i/')
+            RegExp(r'https?://([^/]+)/z/'),
+            (m) => 'https://${m[1]}/i/',
+          )
           .replaceAll('/manifest.f4m', '/master.m3u8');
 
       if (videoData['video_type'] == 'video/kenc') {
         final kencUrl =
             'https://www.vvvvid.it/kenc?conn_id=$_connId&action=kt&url=$embedCodeDecrypted';
-        final kenc =
-            Map<String, String>.from((await _dioGet(kencUrl)).data)['message'];
+        final kenc = Map<String, String>.from(
+          (await _dioGet(kencUrl)).data,
+        )['message'];
 
         if (kenc!.isNotEmpty) {
-          final masterM3u =
-              (await _dioGet('$embedCodeDecrypted?${_decrypt(kenc)}')).data;
+          final masterM3u = (await _dioGet(
+            '$embedCodeDecrypted?${_decrypt(kenc)}',
+          )).data;
           // NOTE: Some video players don't work with master.m3u8 but work with
           // the url it contains (index_0_av.m3u8)
           embedCodeDecrypted = 'http${masterM3u.split('http')[1]}'.trim();
@@ -141,6 +151,6 @@ class VvvvidServer {
       }
       return embedCodeDecrypted;
     }
-    throw ArgumentError('Invalid quality url');
+    throw const VideoUrlException('VVVVID: indirizzo del video non trovato');
   }
 }

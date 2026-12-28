@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 
 class NoScrollBehavior extends ScrollBehavior {
@@ -6,9 +6,9 @@ class NoScrollBehavior extends ScrollBehavior {
 
   @override
   Widget buildOverscrollIndicator(
-      final BuildContext context,
-      final Widget child,
-      final ScrollableDetails details) {
+      BuildContext context,
+      Widget child,
+      ScrollableDetails details) {
     return child;
   }
 }

@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 @pragma('vm:prefer-inline')
 AnimatedWidget transitionBuilder(
-    final BuildContext context,
-    final Animation<double> animation,
-    final Animation<double> secondaryAnimation,
-    final Widget child
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child
 ) {
     const begin = Offset(0.0, 1.0);
     const end = Offset.zero;

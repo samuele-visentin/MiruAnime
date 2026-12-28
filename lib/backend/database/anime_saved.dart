@@ -3,7 +3,8 @@ import 'package:objectbox/objectbox.dart';
 @Entity()
 class AnimeDatabase {
   int id;
-  @Index() final String animeID;
+  @Index()
+  final String animeID;
   final String title;
   final String imgUrl;
   final String animeUrl;
@@ -21,6 +22,6 @@ class AnimeDatabase {
     required this.currentEpisode,
     required this.time,
     required this.animeIsFinished,
-    required this.userFinishedToWatch
+    required this.userFinishedToWatch,
   });
 }

@@ -1,5 +1,7 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 
 class ThumbnailAnime extends StatelessWidget {
@@ -13,6 +15,15 @@ class ThumbnailAnime extends StatelessWidget {
     this.width = 155
   });
 
+  /// Big pictures are decoded at about the size they are shown, to save memory.
+  int _cacheWidth(BuildContext context) {
+    final longestSide = max(width, height);
+    final size = longestSide.isFinite
+        ? longestSide * 1.5
+        : MediaQuery.sizeOf(context).width;
+    return (size * MediaQuery.devicePixelRatioOf(context)).round();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
@@ -20,17 +31,18 @@ class ThumbnailAnime extends StatelessWidget {
       child: CachedNetworkImage(
         fit: BoxFit.cover,
         imageUrl: image,
+        memCacheWidth: _cacheWidth(context),
         width: width,
         height: height,
         fadeInCurve: Curves.fastOutSlowIn,
-        placeholder: (_, __) => Container(
+        placeholder: (_, _) => Container(
           decoration: const BoxDecoration(
             color: Color(0xff212121),
           ),
           width: width,
           height: height,
         ),
-        errorWidget: (_, __, ___) => const Icon(
+        errorWidget: (_, _, _) => const Icon(
           Icons.error,
           size: 22,
           color: AppColors.functionalred,

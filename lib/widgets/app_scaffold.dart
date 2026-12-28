@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:miru_anime/pages/search_page/search_page.dart';
@@ -57,7 +57,7 @@ class _AppBottomBar extends StatelessWidget {
           IconButton(
             iconSize: 22,
             onPressed: () => Scaffold.of(context).openDrawer(),
-            icon: Icon(FontAwesomeIcons.bars,
+            icon: FaIcon(FontAwesomeIcons.bars,
               color: Theme.of(context).colorScheme.secondary),
             splashRadius: 25,
           ),
@@ -76,7 +76,7 @@ class _AppBottomBar extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 15, left: 15),
-                    child: Icon(
+                    child: FaIcon(
                       FontAwesomeIcons.magnifyingGlass,
                       color: Theme.of(context).colorScheme.secondary,
                       size: 22,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/widgets/title_close_button.dart';
 
 class UnderlineTitleWithCloseButton extends StatelessWidget {

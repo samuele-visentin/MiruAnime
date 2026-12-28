@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RoundedLabel extends StatelessWidget {
   final String name;
@@ -10,7 +10,7 @@ class RoundedLabel extends StatelessWidget {
       width: 250,
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.secondary.withOpacity(0.7),
+          color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.7),
           borderRadius: const BorderRadius.all(Radius.circular(20))
       ),
       child: Center(child: Text(name, style: Theme.of(context).textTheme.bodyMedium,)),

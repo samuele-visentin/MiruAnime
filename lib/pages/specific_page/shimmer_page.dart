@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:miru_anime/widgets/shimmer_box.dart';
 
@@ -6,7 +6,7 @@ class ShimmerAnimePage extends StatelessWidget {
   const ShimmerAnimePage({ super.key });
 
   @override
-  Widget build(final BuildContext context) {
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,7 +26,7 @@ class ShimmerAnimePage extends StatelessWidget {
                       onTap: () => Navigator.of(context).pop(),
                       child: SizedBox(
                         width: 36,
-                        child: Icon(
+                        child: FaIcon(
                           FontAwesomeIcons.circleXmark,
                           size: 20,
                           color: Theme.of(context).colorScheme.secondary,

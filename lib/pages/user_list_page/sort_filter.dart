@@ -1,28 +1,22 @@
+import 'package:miru_anime/backend/database/anime_saved.dart';
 
 enum SortType {
-  recent,
-  oldest,
-  // ignore: constant_identifier_names
-  a_z,
-  // ignore: constant_identifier_names
-  z_a
-}
+  recent('Più recente'),
+  oldest('Più vecchio'),
+  az('Alfabetico A-Z'),
+  za('Alfabetico Z-A');
 
-final sortFilter = {
-  SortType.recent : {
-    'label' : 'Più recente',
-    'selected' : true,
-  },
-  SortType.oldest : {
-    'label' : 'Più vecchio',
-    'selected' : false,
-  },
-  SortType.a_z : {
-    'label' : 'Alfabetico A-Z',
-    'selected' : false,
-  },
-  SortType.z_a : {
-    'label' : 'Alfabetico Z-A',
-    'selected' : false,
-  },
-};
+  final String label;
+  const SortType(this.label);
+
+  /// Returns a sorted copy of [list].
+  List<AnimeDatabase> sort(Iterable<AnimeDatabase> list) =>
+      list.toList()..sort(_compare);
+
+  int _compare(AnimeDatabase a, AnimeDatabase b) => switch (this) {
+    recent => b.time.compareTo(a.time),
+    oldest => a.time.compareTo(b.time),
+    az => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+    za => b.title.toLowerCase().compareTo(a.title.toLowerCase()),
+  };
+}

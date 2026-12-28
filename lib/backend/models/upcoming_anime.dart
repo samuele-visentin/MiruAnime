@@ -7,5 +7,11 @@ class UpComingAnime {
   final List<Anime> special;
   final List<Anime> movie;
 
-  UpComingAnime({required this.tv, required this.ova, required this.ona, required this.special, required this.movie});
+  UpComingAnime({
+    required this.tv,
+    required this.ova,
+    required this.ona,
+    required this.special,
+    required this.movie,
+  });
 }

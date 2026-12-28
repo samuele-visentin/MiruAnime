@@ -8,7 +8,7 @@ class AnimeWorldServer {
   AnimeWorldServer({
     required this.name,
     required this.canDownload,
-    required this.listEpisode
+    required this.listEpisode,
   });
 }
 
@@ -24,6 +24,6 @@ class AnimeWorldEpisode {
     required this.commentID,
     required this.dataID,
     required this.isFinal,
-    required this.referer
+    required this.referer,
   });
 }

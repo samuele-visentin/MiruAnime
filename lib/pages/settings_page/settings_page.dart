@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
@@ -39,30 +39,17 @@ class _SettingsPageState extends State<SettingsPage> {
         value: _player,
         dropdownColor: Theme.of(context).colorScheme.secondary,
         items: [
-          DropdownMenuItem(
-              value: Player.browser,
-              child: Text('Browser', style: Theme
-                  .of(context)
-                  .textTheme
-                  .bodyMedium)
-          ),
-          DropdownMenuItem(
-              value: Player.vlc,
-              child: Text('VLC', style: Theme
-                  .of(context)
-                  .textTheme
-                  .bodyMedium)
-          ),
-          if(Platform.isIOS)
-            DropdownMenuItem(
-                value: Player.infuse,
-                child: Text('Infuse', style: Theme
-                    .of(context)
-                    .textTheme
-                    .bodyMedium)
-          ),
+          for (final player in Player.values)
+            if (player != Player.infuse || Platform.isIOS)
+              DropdownMenuItem(
+                value: player,
+                child: Text(
+                  player.label,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
         ],
-        onChanged: (final value) {
+        onChanged: (value) {
           if (value == null) return;
           setState(() {
             _player = value;
@@ -97,6 +84,7 @@ class _SettingsPageState extends State<SettingsPage> {
               );
               return;
             }
+            if (!mounted) return;
             setState(() {
               _malIsLogged = true;
             });
@@ -133,6 +121,7 @@ class _SettingsPageState extends State<SettingsPage> {
               );
               return;
             }
+            if (!mounted) return;
             setState(() {
               _anilistIsLogged = true;
             });
@@ -175,7 +164,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _selectTheme() {
     return SwitchListTile(
-      activeColor: Theme.of(context).colorScheme.secondary,
+      activeThumbColor: Theme.of(context).colorScheme.secondary,
       inactiveThumbColor: Theme.of(context).colorScheme.secondary,
       title: Text(
        'Dark Theme',

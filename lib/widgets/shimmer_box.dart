@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:shimmer/shimmer.dart';
 

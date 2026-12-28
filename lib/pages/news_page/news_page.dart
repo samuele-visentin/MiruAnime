@@ -1,13 +1,14 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/backend/models/news.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/logic/paged_list.dart';
 import 'package:miru_anime/utils/transition.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
-import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
 import 'package:miru_anime/widgets/gallery/thumbnail_anime.dart';
+import 'package:miru_anime/widgets/paged_list_view.dart';
 import 'package:miru_anime/widgets/shimmer_box.dart';
 import 'package:miru_anime/widgets/underline_title_close_button.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,44 +23,23 @@ class NewsPage extends StatefulWidget {
 }
 
 class _NewsPageState extends State<NewsPage> {
-
-  int page = 1;
-  late Future<void> future;
-  late final List<News> news;
-  final ScrollController _controller = ScrollController();
-  bool loading = false;
-  int maxPage = 1;
-
-  void _listener() {
-    if(page == maxPage) return;
-    if(_controller.position.maxScrollExtent <= _controller.position.pixels + 400) {
-      if (loading) return;
-      loading = true;
-      ++page;
-      AnimeWorldScraper().getNews('${AnimeWorldEndPoints.news}$page').then((value) async {
-        if (!mounted) return;
-        setState(() {
-          news.addAll(value);
-        });
-        await Future.delayed(const Duration(milliseconds: 150)); //we wait so the build function can execute before the listener does another fetch
-        loading = false;
-      });
-    }
-  }
+  final _controller = ScrollController();
+  final _news = PagedList<News>((page) async {
+    final data = await AnimeWorldScraper().getNewsWithPage(
+      '${AnimeWorldEndPoints.news}$page',
+    );
+    return (items: data.news, maxPage: data.maxPage);
+  });
 
   @override
-  void initState(){
+  void initState() {
     super.initState();
-    future = AnimeWorldScraper().getNewsWithPage('${AnimeWorldEndPoints.news}$page').then((value){
-      maxPage = value.maxPage;
-      news = value.news;
-      return;
-    });
-    _controller.addListener(_listener);
+    _news.refresh();
   }
 
   @override
-  void dispose(){
+  void dispose() {
+    _news.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -69,40 +49,29 @@ class _NewsPageState extends State<NewsPage> {
     return AppScaffold(
       route: NewsPage.route,
       scrollController: _controller,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          UnderlineTitleWithCloseButton(
-            text: 'News  •  Page: $page',
-            indent: 10,
-            endIndent: 10,
-          ),
-          Expanded(
-            child: FutureBuilder<void>(
-              future: future,
-              builder: (_, snap) {
-                switch(snap.connectionState) {
-                  case ConnectionState.done:
-                    return snap.hasError ? DefaultErrorPage(error: snap.error.toString()) : _successfulPage();
-                  default:
-                    return const _ShimmerNewsPage();
-                }
-              },
-            )
-          )
-        ],
-      )
+      child: PagedListView(
+        list: _news,
+        controller: _controller,
+        loading: const _ShimmerNewsPage(),
+        header: (page) => UnderlineTitleWithCloseButton(
+          text: 'News  •  Page: $page',
+          indent: 10,
+          endIndent: 10,
+        ),
+        builder: _newsList,
+      ),
     );
   }
 
-  Widget _successfulPage() {
+  Widget _newsList(List<News> news) {
     return CupertinoScrollbar(
       controller: _controller,
       child: ListView.builder(
         controller: _controller,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
         itemCount: news.length,
-        itemBuilder: (_, final index){
+        itemBuilder: (_, index){
           final element = news[index];
           return Padding(
             padding: const EdgeInsets.symmetric(vertical:12),
@@ -110,7 +79,7 @@ class _NewsPageState extends State<NewsPage> {
               behavior: HitTestBehavior.opaque,
               onTap: () => launchUrl(Uri.parse(element.url)),
               onLongPress: () => Navigator.of(context).push(PageRouteBuilder(
-                  pageBuilder: (_,__,___) => ViewImage(url: element.img),
+                  pageBuilder: (_,_,_) => ViewImage(url: element.img),
                   transitionsBuilder: transitionBuilder
               )),
               child: Container(

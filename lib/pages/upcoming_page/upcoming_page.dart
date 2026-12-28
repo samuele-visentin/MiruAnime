@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/pages/upcoming_page/specific_upcoming_page.dart';
@@ -54,20 +54,20 @@ class _UpcomingPageState extends State<UpcomingPage> {
     );
   }
 
-  Widget _successfulPage(final List<Href> sections) {
+  Widget _successfulPage(List<Href> sections) {
     return Center(
       child: ListView.builder(
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
         itemCount: sections.length,
-        itemBuilder: (_, final index) {
+        itemBuilder: (_, index) {
           final item = sections[index];
           return Padding(
             padding: const EdgeInsets.all(8.0),
             child: GestureDetector(
               onTap: () => Navigator.of(context).push(
                 PageRouteBuilder(
-                  pageBuilder: (_,__,___) => SpecificUpcomingPage(
+                  pageBuilder: (_,_,_) => SpecificUpcomingPage(
                     name: item.name,
                     url: item.url,
                   ),

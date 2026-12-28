@@ -1,17 +1,15 @@
-import 'dart:async';
 import 'dart:io';
 
-import 'package:card_swiper/card_swiper.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
+import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
-import 'package:miru_anime/backend/database/store.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/updater/app_updater.dart';
-import 'package:miru_anime/objectbox.g.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/gallery/thumbnail_title_anime.dart';
@@ -31,53 +29,57 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const _rankings = ['Today', 'Week', 'Month'];
 
-  static Future<AnimeWorldHomePage>? _data;
-  final PageController _pageController = PageController();
-  int _activeTab = 0;
-  bool _isEmpty = true;
-  late final StreamSubscription<Query<AnimeDatabase>> _sub;
-  List<Anime> _userList = <Anime>[];
+  final _pageController = PageController();
   final _scrollController = ScrollController();
+  final Stream<List<AnimeDatabase>> _userAnime = AnimeLibrary().watchOngoing();
+  AnimeWorldHomePage? _page;
+  Object? _error;
+  int _activeTab = 0;
 
   @override
   void initState() {
     super.initState();
-    _data ??= AnimeWorldScraper().getHomePage();
-    _sub = ObjectBox.store.box<AnimeDatabase>().query(
-        AnimeDatabase_.userFinishedToWatch.equals(false)
-    ).watch(triggerImmediately: true).listen((event) {
-      final list = (event.find()..sort((final a, final b) => b.time.compareTo(a.time)))
-          .map((e) => Anime.fromDatabase(e)).toList();
-      setState(() {
-        _userList = list;
-        _isEmpty = list.isEmpty;
-      });
-    });
-    AppUpdater().checkNewVersions().then((final value) {
-      if(value && mounted) {
-        if(Platform.isIOS) {
-          showCupertinoDialog(
-            context: context,
-            builder: (context) => UpdaterWidget.iosAlertDialog(context)
-          );
-        } else {
-          showDialog(
-            context: context,
-            builder: (context) => UpdaterWidget.androidAlertDialog(context)
-          );
-        }
-      }
-    });
+    _load();
+    _checkNewVersions();
   }
 
   @override
   void dispose() {
-    _sub.cancel();
     _pageController.dispose();
     _scrollController.dispose();
-    ObjectBox.store.close();
     super.dispose();
+  }
+
+  Future<void> _checkNewVersions() async {
+    if (!await AppUpdater().checkNewVersions() || !mounted) return;
+    if (Platform.isIOS) {
+      showCupertinoDialog(
+        context: context,
+        builder: UpdaterWidget.iosAlertDialog,
+      );
+    } else {
+      showDialog(context: context, builder: UpdaterWidget.androidAlertDialog);
+    }
+  }
+
+  /// The current page, if any, is shown until the new one arrives.
+  Future<void> _load() async {
+    try {
+      final page = await AnimeWorldScraper().getHomePage();
+      if (!mounted) return;
+      setState(() {
+        _page = page;
+        _error = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error);
+      if (_page != null) {
+        Fluttertoast.showToast(msg: 'Aggiornamento non riuscito');
+      }
+    }
   }
 
   @override
@@ -87,26 +89,20 @@ class _HomePageState extends State<HomePage> {
       scrollController: _scrollController,
       paddingTop: false,
       child: AppRefreshIndicator(
-        onRefresh: () async {
-          _data = AnimeWorldScraper().getHomePage();
-          setState(() {});
+        onRefresh: _load,
+        child: switch ((_page, _error)) {
+          (final page?, _) => _successfulWidget(page),
+          (null, final error?) => SafeArea(
+            bottom: false,
+            child: DefaultErrorPage(error: error.toString()),
+          ),
+          _ => const _ShimmerWidget(),
         },
-        child: FutureBuilder<AnimeWorldHomePage>(
-          future: _data,
-          builder: (final _, final snap) {
-            switch (snap.connectionState) {
-              case ConnectionState.done:
-                return snap.hasError ? SafeArea(bottom: false, child: DefaultErrorPage(error: snap.error.toString())) : _successfulWidget(snap.data!);
-              default:
-                return const _ShimmerWidget();
-            }
-          },
-        ),
-      )
+      ),
     );
   }
 
-  Widget _successfulWidget(final AnimeWorldHomePage data) {
+  Widget _successfulWidget(AnimeWorldHomePage data) {
     return Stack(
       children: [
         SingleChildScrollView(
@@ -116,35 +112,23 @@ class _HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top)),
-              const _CustomTitle(title: 'Top Anime'),
-              _selectTop(),
-              _topAnime(data.topAnime),
-              const _CustomTitle(title: 'Raccomandati'),
-              _Swiper(list: data.sliders),
-              Visibility(
-                visible: !_isEmpty,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _CustomTitle(title: 'Continua a guardare'),
-                    _AnimeListViewWithBadge(list: _userList, prefixBadge: 'Ep: ',),
-                  ],
-                ),
-              ),
-              const _CustomTitle(title: 'In tendenza'),
-              _AnimeListView(list: data.trending),
-              const _CustomTitle(title: 'In corso'),
-              _AnimeListView(list: data.ongoing),
-              const _CustomTitle(title: 'Ultimi episodi'),
-              _AnimeListView(list: data.all),
-              const _CustomTitle(title: 'Sub ITA'),
-              _AnimeListView(list: data.subITA),
-              const _CustomTitle(title: 'Doppiati ITA'),
-              _AnimeListView(list: data.dubbed),
-              const _CustomTitle(title: 'Nuove aggiunte'),
-              _AnimeListView(list: data.newAdded),
-              _CustomTitle(title: data.upcomingTitle),
-              _AnimeListView(list: data.upcoming),
+              if (data.topAnime.isNotEmpty) ...[
+                const _CustomTitle(title: 'Top Anime'),
+                _selectTop(data.topAnime.length),
+                _topAnime(data.topAnime),
+              ],
+              if (data.sliders.isNotEmpty) ...[
+                const _CustomTitle(title: 'Raccomandati'),
+                _Swiper(list: data.sliders),
+              ],
+              _userList(),
+              _Section(title: 'In tendenza', list: data.trending),
+              _Section(title: 'In corso', list: data.ongoing),
+              _Section(title: 'Ultimi episodi', list: data.all),
+              _Section(title: 'Sub ITA', list: data.subITA),
+              _Section(title: 'Doppiati ITA', list: data.dubbed),
+              _Section(title: 'Nuove aggiunte', list: data.newAdded),
+              _Section(title: data.upcomingTitle, list: data.upcoming),
               const Padding(padding: EdgeInsets.symmetric(vertical: 5)),
             ],
           ),
@@ -159,7 +143,7 @@ class _HomePageState extends State<HomePage> {
                 gradient: LinearGradient(
                   colors: [
                     Theme.of(context).colorScheme.surface,
-                    Theme.of(context).colorScheme.surface.withOpacity(0.1),
+                    Theme.of(context).colorScheme.surface.withValues(alpha: 0.1),
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -171,26 +155,45 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _topAnime(final List<List<Anime>> data) {
+  Widget _userList() {
+    return StreamBuilder(
+      stream: _userAnime,
+      builder: (_, snap) {
+        final anime = snap.data ?? const [];
+        if (anime.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _CustomTitle(title: 'Continua a guardare'),
+            _AnimeListViewWithBadge(
+              list: anime.map(Anime.fromDatabase).toList(),
+              prefixBadge: 'Ep: ',
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _topAnime(List<List<Anime>> data) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 520),
       child: PageView(
         physics: const NeverScrollableScrollPhysics(),
         controller: _pageController,
-        onPageChanged: (final page) {
+        onPageChanged: (page) {
           setState(() => _activeTab = page);
         },
         children: [
-          _RankedAnime(list: data[0], key: const PageStorageKey('dayTop'),),
-          _RankedAnime(list: data[1], key: const PageStorageKey('weekTop'),),
-          _RankedAnime(list: data[2], key: const PageStorageKey('monthTop'),),
+          for (final (index, list) in data.indexed)
+            _RankedAnime(list: list, key: PageStorageKey('top$index')),
         ],
       ),
     );
   }
 
-  Widget _selectTop(){
-    Widget tab(final String label, final int tabNum){
+  Widget _selectTop(int count) {
+    Widget tab(String label, int tabNum){
       final bool isDisable = _activeTab != tabNum;
       return GestureDetector(
         onTap: () async => await _pageController.animateToPage(
@@ -212,7 +215,7 @@ class _HomePageState extends State<HomePage> {
             label,
             style: TextStyle(
               color: isDisable
-                  ? Theme.of(context).colorScheme.onSurface.withOpacity(0.65)
+                  ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)
                   : Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w500,
               fontSize: 16,
@@ -228,40 +231,66 @@ class _HomePageState extends State<HomePage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          tab('Today',0),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 10.0),),
-          tab('Week',1),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 10.0),),
-          tab('Month',2),
+          for (final (index, label) in _rankings.take(count).indexed)
+            tab(label, index),
         ],
       ),
     );
   }
 }
 
-class _Swiper extends StatelessWidget {
+/// The recommended anime, one at a time and starting over after the last one.
+class _Swiper extends StatefulWidget {
   final List<Anime> list;
   const _Swiper({required this.list});
+
+  @override
+  State<_Swiper> createState() => _SwiperState();
+}
+
+class _SwiperState extends State<_Swiper> {
+  static const _scale = 0.7;
+
+  /// Far enough from the start to be able to go back from the first anime.
+  late final _controller = PageController(
+    initialPage: widget.list.length * 1000,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 200,
-      child: Swiper(
-        itemBuilder: (context, index) {
-          final anime = list[index];
-          return ThumbnailWithTitle(
-            title: anime.title,
-            image: anime.thumbnail,
-            urlAnime: anime.link,
-            width: 340,
-            height: 140,
+      child: PageView.builder(
+        controller: _controller,
+        itemBuilder: (_, page) {
+          final anime = widget.list[page % widget.list.length];
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (_, child) {
+              final current = _controller.position.haveDimensions
+                  ? _controller.page!
+                  : _controller.initialPage;
+              final distance = (current - page).abs().clamp(0, 1);
+              return Transform.scale(
+                scale: 1 - distance * (1 - _scale),
+                child: child,
+              );
+            },
+            child: ThumbnailWithTitle(
+              title: anime.title,
+              image: anime.thumbnail,
+              urlAnime: anime.link,
+              width: 340,
+              height: 140,
+            ),
           );
         },
-        itemHeight: 200,
-        itemWidth: 340,
-        itemCount: list.length,
-        scale: 0.7,
       ),
     );
   }
@@ -281,7 +310,7 @@ class _RankedAnime extends StatelessWidget {
           link: list.first.link,
           width: MediaQuery.of(context).size.width * 0.85,
           height: 210,
-          rank: list.first.rank!,
+          rank: list.first.rank ?? '1',
         ),
         const Padding(padding: EdgeInsets.symmetric(vertical: 10)),
         ConstrainedBox(
@@ -298,7 +327,7 @@ class _RankedAnime extends StatelessWidget {
                 return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4.5),
                     child: ThumbnailWithBadge(
-                      rank: anime.rank!,
+                      rank: anime.rank ?? '${index + 2}',
                       thumbnail: anime.thumbnail,
                       link: anime.link,
                       title: anime.title,
@@ -313,6 +342,25 @@ class _RankedAnime extends StatelessWidget {
 }
 
 
+
+/// A titled list of anime, hidden if the site doesn't have it.
+class _Section extends StatelessWidget {
+  final String title;
+  final List<Anime> list;
+  const _Section({required this.title, required this.list});
+
+  @override
+  Widget build(BuildContext context) {
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _CustomTitle(title: title),
+        _AnimeListView(list: list),
+      ],
+    );
+  }
+}
 
 class _AnimeListView extends StatelessWidget {
   final List<Anime> list;
@@ -369,7 +417,7 @@ class _AnimeListViewWithBadge extends StatelessWidget {
               title: anime.title,
               thumbnail: anime.thumbnail,
               link: anime.link,
-              badge: '$prefixBadge${anime.info!}',
+              badge: '$prefixBadge${anime.info ?? '-'}',
             ),
           );
         },
@@ -436,7 +484,7 @@ class _ShimmerWidget extends StatelessWidget {
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: 4,
-        itemBuilder: (_,__){
+        itemBuilder: (_,_){
           return const ShimmerBox(
               height: 225,
               width: 155

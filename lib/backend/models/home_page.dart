@@ -1,5 +1,3 @@
-import 'dart:core';
-
 import 'package:miru_anime/backend/models/anime.dart';
 
 class AnimeWorldHomePage {
@@ -24,6 +22,18 @@ class AnimeWorldHomePage {
     required this.ongoing,
     required this.newAdded,
     required this.upcoming,
-    required this.upcomingTitle
+    required this.upcomingTitle,
   });
+
+  bool get isEmpty => [
+    ...topAnime,
+    sliders,
+    all,
+    subITA,
+    dubbed,
+    trending,
+    ongoing,
+    newAdded,
+    upcoming,
+  ].every((section) => section.isEmpty);
 }

@@ -1,6 +1,6 @@
 import 'package:better_player_plus/better_player_plus.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:miru_anime/backend/models/server.dart';
@@ -46,13 +46,13 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         deviceOrientationsAfterFullScreen: [DeviceOrientation.portraitUp],
         aspectRatio: 16/9,
         autoDispose: true,
-        errorBuilder: (_, final errorMessage) =>
+        errorBuilder: (_, errorMessage) =>
             _errorWidget(errorMessage.toString()),
         controlsConfiguration: BetterPlayerControlsConfiguration(
           enableAudioTracks: false,
           enablePip: false,
           enableSubtitles: false,
-          controlBarColor: Colors.black.withOpacity(0.55),
+          controlBarColor: Colors.black.withValues(alpha: 0.55),
           progressBarBufferedColor: AppColors.functionalDarkGrey,
           controlsHideTime: const Duration(milliseconds: 10),
           enableQualities: true,
@@ -66,21 +66,25 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         ),
       ),
     );
-    _url = AnimeWorldScraper().getUrlVideo(_episode, _name).then((final value) {
-      _controller.setupDataSource(
-        BetterPlayerDataSource.network(
-          value.urlVideo,
-          headers: value.headers,
-        ),
-      );
-      if(mounted) _controller.addEventsListener(changeAspectRatio);
-    });
+    _url = _loadVideo();
   }
 
-  void changeAspectRatio(final BetterPlayerEvent event) {
+  Future<void> _loadVideo() async {
+    final video = await AnimeWorldScraper().getUrlVideo(_episode, _name);
+    // The user may have closed the page, and with it the controller.
+    if (!mounted) return;
+    _controller.addEventsListener(changeAspectRatio);
+    await _controller.setupDataSource(
+      BetterPlayerDataSource.network(video.urlVideo, headers: video.headers),
+    );
+  }
+
+  void changeAspectRatio(BetterPlayerEvent event) {
     if (event.betterPlayerEventType == BetterPlayerEventType.initialized) {
-      _controller.setOverriddenAspectRatio(
-          _controller.videoPlayerController!.value.aspectRatio);
+      final video = _controller.videoPlayerController?.value;
+      if (video != null) {
+        _controller.setOverriddenAspectRatio(video.aspectRatio);
+      }
     }
   }
 
@@ -148,7 +152,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
     );
   }
 
-  Widget _errorWidget(final String error){
+  Widget _errorWidget(String error){
     return Container(
       height: 400,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),

@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/utils/transition.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
@@ -62,11 +62,11 @@ class CommentWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildComment(final List<UserComment> comments) {
+  Widget _buildComment(List<UserComment> comments) {
     return CupertinoScrollbar(
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        itemBuilder: (final context, final index) {
+        itemBuilder: (context, index) {
           final comment = comments[index];
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
@@ -104,7 +104,7 @@ class CommentWidget extends StatelessWidget {
                               GestureDetector(
                                 onTap: () => Navigator.of(context).push(
                                   PageRouteBuilder(
-                                    pageBuilder: (_,__,___) => ViewImage(url: comment.image),
+                                    pageBuilder: (_,_,_) => ViewImage(url: comment.image),
                                     transitionsBuilder: transitionBuilder
                                   )
                                 ),

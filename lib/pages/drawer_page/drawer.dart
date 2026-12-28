@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:miru_anime/backend/sites/animeworld/anime_section.dart';
 import 'package:miru_anime/pages/advance_search/advance_search.dart';
@@ -119,9 +119,9 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
   }
   
   Widget _tileDrawer({
-    required final String name,
-    required final String route,
-    required final IconData icon
+    required String name,
+    required String route,
+    required FaIconData icon
   }) {
     if (currentRoute == route) {
       return Container(

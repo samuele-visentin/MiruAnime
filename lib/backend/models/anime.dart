@@ -15,12 +15,12 @@ class Anime {
     this.info,
   });
 
-  factory Anime.fromDatabase(final AnimeDatabase db) {
+  factory Anime.fromDatabase(AnimeDatabase db) {
     return Anime(
       thumbnail: db.imgUrl,
       title: db.title,
       link: db.animeUrl,
-      info: db.currentEpisode
+      info: db.currentEpisode,
     );
   }
 }

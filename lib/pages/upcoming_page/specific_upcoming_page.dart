@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/upcoming_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
@@ -56,7 +56,7 @@ class _SpecificUpcomingPageState extends State<SpecificUpcomingPage> {
                     labelStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       fontWeight: FontWeight.w700
                     ),
-                    unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.65),
+                    unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                   Expanded(
                     child: FutureBuilder<UpComingAnime>(
@@ -81,7 +81,7 @@ class _SpecificUpcomingPageState extends State<SpecificUpcomingPage> {
     );
   }
 
-  Widget _successfulPage(final UpComingAnime data) {
+  Widget _successfulPage(UpComingAnime data) {
     return TabBarView(
       children: [
         GridViewAnime(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:miru_anime/widgets/gallery/thumbnail_title_anime.dart';
 

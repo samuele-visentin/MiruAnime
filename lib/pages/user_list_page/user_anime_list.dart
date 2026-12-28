@@ -1,9 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:miru_anime/backend/database/store.dart';
+import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/pages/specific_page/specific_anime.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
@@ -13,7 +11,6 @@ import 'package:miru_anime/widgets/gallery/thumbnail_anime.dart';
 import 'package:miru_anime/widgets/title_close_button.dart';
 
 import '../../backend/database/anime_saved.dart';
-import '../../objectbox.g.dart';
 import '../../utils/transition.dart';
 
 class UserAnimeListPage extends StatefulWidget {
@@ -25,27 +22,10 @@ class UserAnimeListPage extends StatefulWidget {
 }
 
 class _UserAnimeListPageState extends State<UserAnimeListPage> {
+  /// Kept while the app is open.
+  static var _sort = SortType.recent;
 
-  late final StreamSubscription<Query<AnimeDatabase>> _sub;
-  List<AnimeDatabase> _userListOngoing = [];
-  List<AnimeDatabase> _userListFinished = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _sub = ObjectBox.store.box<AnimeDatabase>().query().watch(triggerImmediately: true).listen((event) {
-      final list = event.find();
-      _userListOngoing = list.where((element) => !element.userFinishedToWatch).toList();
-      _userListFinished = list.where((element) => element.userFinishedToWatch).toList();
-      _sort();
-    });
-  }
-
-  @override
-  void dispose() {
-    _sub.cancel();
-    super.dispose();
-  }
+  late final Stream<List<AnimeDatabase>> _anime = AnimeLibrary().watchAll();
 
   @override
   Widget build(BuildContext context) {
@@ -68,17 +48,20 @@ class _UserAnimeListPageState extends State<UserAnimeListPage> {
                       showDialog(
                         context: context,
                         builder: (_) => DropdownAlert(
-                         filterMap: sortFilter,
-                          type: DropdownAlertType.radio,
-                          labelPefix: 'Ordine',
-                          fun: _sort,
-                        )
+                          label: 'Ordine',
+                          options: SortType.values,
+                          labelOf: (sort) => sort.label,
+                          selected: {_sort},
+                          singleChoice: true,
+                          onChanged: (selected) =>
+                              setState(() => _sort = selected.single),
+                        ),
                       );
                     },
                     child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: Icon(
+                      child: FaIcon(
                         FontAwesomeIcons.sort,
                         size: 19,
                         color: Theme.of(context).colorScheme.secondary,
@@ -101,53 +84,29 @@ class _UserAnimeListPageState extends State<UserAnimeListPage> {
               ],
             ),
             Expanded(
-              child: TabBarView(
-                children: [
-                  _GridViewAnime(
-                    list: _userListOngoing,
-                    key: const PageStorageKey('listOngoing'),
-                  ),
-                  _GridViewAnime(
-                    list: _userListFinished,
-                    key: const PageStorageKey('listFinished'),
-                  ),
-                ],
+              child: StreamBuilder(
+                stream: _anime,
+                builder: (_, snap) {
+                  final anime = _sort.sort(snap.data ?? const []);
+                  return TabBarView(
+                    children: [
+                      _GridViewAnime(
+                        list: anime.where((e) => !e.userFinishedToWatch).toList(),
+                        key: const PageStorageKey('listOngoing'),
+                      ),
+                      _GridViewAnime(
+                        list: anime.where((e) => e.userFinishedToWatch).toList(),
+                        key: const PageStorageKey('listFinished'),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
         ),
       )
     );
-  }
-
-  void _sort() {
-    switch(sortFilter.entries.firstWhere((element) => element.value['selected'] == true).key) {
-      case SortType.recent:
-        setState(() {
-          _userListFinished.sort((final a, final b) => b.time.compareTo(a.time));
-          _userListOngoing.sort((final a, final b) => b.time.compareTo(a.time));
-        });
-        break;
-      case SortType.oldest:
-        setState(() {
-          _userListOngoing.sort((final a, final b) => a.time.compareTo(b.time));
-          _userListFinished.sort((final a, final b) =>
-              a.time.compareTo(b.time));
-        });
-        break;
-      case SortType.a_z:
-        setState(() {
-          _userListOngoing.sort((final a, final b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-          _userListFinished.sort((final a, final b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-        });
-        break;
-      case SortType.z_a:
-        setState(() {
-          _userListOngoing.sort((final a, final b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
-          _userListFinished.sort((final a, final b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
-        });
-        break;
-    }
   }
 }
 
@@ -167,7 +126,7 @@ class _GridViewAnime extends StatelessWidget {
             crossAxisCount: 2, childAspectRatio: 150/230,
             mainAxisSpacing: 20, crossAxisSpacing: 15
         ),
-        itemBuilder: (_,final index) {
+        itemBuilder: (_,index) {
           final anime = list[index];
           return Container(
             clipBehavior: Clip.antiAlias,
@@ -179,13 +138,13 @@ class _GridViewAnime extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).push(
                 PageRouteBuilder(
-                  pageBuilder: (_,__,___)=> SpecificAnimePage(url: anime.animeUrl),
+                  pageBuilder: (_,_,_)=> SpecificAnimePage(url: anime.animeUrl),
                   transitionsBuilder: transitionBuilder
                 )
               ),
               onLongPress: () => Navigator.of(context).push(
                 PageRouteBuilder(
-                  pageBuilder: (_,__,___) => ViewImage(url: anime.imgUrl),
+                  pageBuilder: (_,_,_) => ViewImage(url: anime.imgUrl),
                   transitionsBuilder: transitionBuilder
                 )
               ),

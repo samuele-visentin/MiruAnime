@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
@@ -22,34 +22,10 @@ class AdvanceSearch extends StatefulWidget {
 
 class _AdvanceSearchState extends State<AdvanceSearch> {
 
-  List<Map<Object, Map<String, Object>>> get _filterMaps => [
-    mapAnimeWorldGenresFilter,
-    mapAnimeWorldLanguageFilter,
-    mapAnimeWorldOrderFilter,
-    mapAnimeWorldStatusFilter,
-    mapAnimeWorldSeasonFilter,
-    mapAnimeWorldTypeFilter,
-    mapAnimeWorldYearsFilter,
-    mapAnimeWorldSoundFilter,
-    mapAnimeWorldStudioFilter,
-  ];
+  /// Kept while the app is open, so that the last search can be refined.
+  static final _filters = AnimeWorldFilters();
 
-  Iterable<String> parseMap(final Map<Object, Map<String, Object>> map) =>
-      map.values.where((final x) => x['selected'] as bool).map((final x) => x['query'] as String);
-
-  String get _queryParamsChain =>
-      _filterMaps.map(parseMap).expand((final element) => element).join('');
-
-  void _resetFilters() {
-    setState(() {
-      for (var map in _filterMaps) {
-        for (var x in map.values) {
-          x['selected'] = false;
-        }
-      }
-      _filterMaps[2][AnimeWorldOrderFilter.standard]!['selected'] = true;
-    });
-  }
+  void _resetFilters() => setState(_filters.reset);
 
   @override
   Widget build(BuildContext context) {
@@ -65,28 +41,7 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
                 children: [
                   const Padding(
                       padding: EdgeInsets.symmetric(vertical: 10,),),
-                  _filterButton(label: 'Generi', map: mapAnimeWorldGenresFilter),
-                  _filterButton(label: 'Anno', map: mapAnimeWorldYearsFilter),
-                  _filterButton(
-                    label: 'Stato',
-                    map: mapAnimeWorldStatusFilter,
-                    type: DropdownAlertType.radio,
-                  ),
-                  _filterButton(
-                    label: 'Ordine',
-                    map: mapAnimeWorldOrderFilter,
-                    type: DropdownAlertType.radio,
-                  ),
-                  _filterButton(
-                      label: 'Stagione', map: mapAnimeWorldSeasonFilter),
-                  _filterButton(
-                      label: 'Sottotitoli', map: mapAnimeWorldLanguageFilter),
-                  _filterButton(
-                      label: 'Audio',
-                      map: mapAnimeWorldSoundFilter
-                  ),
-                  _filterButton(label: 'Tipo', map: mapAnimeWorldTypeFilter),
-                  _filterButton(label: 'Studio', map: mapAnimeWorldStudioFilter),
+                  for (final filter in _filters.all) _filterButton(filter),
                   _resetButton(),
                   const Padding(padding: EdgeInsets.symmetric(vertical: 5)),
                   _searchBar(),
@@ -105,8 +60,8 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
       onTap: () {
         Navigator.of(context).push(
           PageRouteBuilder(
-            pageBuilder: (_,__,___) => GenericPage(
-              url: '${AnimeWorldEndPoints.advanceSearch}$_queryParamsChain&page=',
+            pageBuilder: (_,_,_) => GenericPage(
+              url: '${AnimeWorldEndPoints.advanceSearch}${_filters.query}&page=',
               name: 'Ricerca avanzata',
               route: ''
             ),
@@ -127,7 +82,7 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
             children: <Widget>[
               const Padding(
                 padding: EdgeInsets.only(left: 20),
-                child: Icon(FontAwesomeIcons.magnifyingGlassPlus,
+                child: FaIcon(FontAwesomeIcons.magnifyingGlassPlus,
                     size: 16, color: Colors.black),
               ),
               Expanded(
@@ -150,19 +105,22 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
   }
 
 
-  Widget _filterButton({
-    required final String label,
-    required final Map<Object, Map<String, Object>> map,
-    final DropdownAlertType type = DropdownAlertType.checkbox,
-  }) {
+  Widget _filterButton(SearchFilter filter) {
     return GestureDetector(
       onTap: () => showDialog(
         context: context,
-        builder: (_) => DropdownAlert(filterMap: map, type: type, labelPefix: label,),
+        builder: (_) => DropdownAlert(
+          label: filter.label,
+          options: filter.options,
+          labelOf: (option) => option.label,
+          selected: filter.selected.toSet(),
+          singleChoice: filter.singleChoice,
+          onChanged: filter.select,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: RoundedLabel(name: label),
+        child: RoundedLabel(name: filter.label),
       ),
     );
   }
@@ -190,7 +148,7 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
             children: <Widget>[
               const Padding(
                 padding: EdgeInsets.only(left: 20),
-                child: Icon(FontAwesomeIcons.replyAll,
+                child: FaIcon(FontAwesomeIcons.replyAll,
                     size: 16, color: Colors.black),
               ),
               Expanded(

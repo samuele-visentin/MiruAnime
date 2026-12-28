@@ -1,10 +1,9 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/logic/anime_search.dart';
 import 'package:miru_anime/pages/drawer_page/drawer.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/gridview_anime.dart';
@@ -19,15 +18,24 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
-  final delay = const Duration(milliseconds: 450);
-  Timer? timer;
-  static bool searchActivated = false;
-  static late Future<List<Anime>> listAnime;
-  String? _text;
+  /// Shown again when the page is reopened.
+  static List<Anime>? _lastResults;
+
   final _controller = ScrollController();
+  final _search = AnimeSearch(
+    (title) => AnimeWorldScraper().getSearchList(title),
+    initialResults: _lastResults,
+  );
 
   @override
-  void dispose(){
+  void initState() {
+    super.initState();
+    _search.addListener(() => _lastResults = _search.results);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -47,7 +55,7 @@ class _SearchPageState extends State<SearchPage> {
             const Padding(padding: EdgeInsets.symmetric(vertical: 4.0)),
             _searchBar(),
             const Padding(padding: EdgeInsets.symmetric(vertical: 5.0)),
-            Expanded(child: _futureBuilder()),
+            Expanded(child: _results()),
           ],
         ),
       ),
@@ -63,7 +71,7 @@ class _SearchPageState extends State<SearchPage> {
             return IconButton(
               iconSize: 22,
               onPressed: () => Scaffold.of(context).openDrawer(),
-              icon: Icon(FontAwesomeIcons.bars, color: Theme.of(context).colorScheme.secondary,),
+              icon: FaIcon(FontAwesomeIcons.bars, color: Theme.of(context).colorScheme.secondary,),
               splashRadius: 25,
             );
           }),
@@ -81,7 +89,7 @@ class _SearchPageState extends State<SearchPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: Row(
                     children: [
-                      Icon(
+                      FaIcon(
                         FontAwesomeIcons.magnifyingGlass,
                         size: 19,
                         color: Theme.of(context).colorScheme.secondary,
@@ -115,45 +123,8 @@ class _SearchPageState extends State<SearchPage> {
                           ),
                           cursorColor: Theme.of(context).colorScheme.onSurface,
                           textCapitalization: TextCapitalization.sentences,
-                          onSubmitted: (String text) {
-                            if(_text == text.trim()) {
-                              return;
-                            }
-                            if(timer?.isActive ?? false) {
-                              timer!.cancel();
-                            }
-                            text = text.replaceAll(RegExp(r'\s+'), ' ');
-                            if(!mounted) {
-                              return;
-                            }
-                            listAnime = AnimeWorldScraper().getSearchList(text);
-                            _text = text.trim();
-                            setState(() {
-                              searchActivated = true;
-                            });
-                          },
-                          onChanged: (String text) {
-                            if(_text==text.trim()) {
-                              return;
-                            }
-                            if(text.trim().isEmpty) {
-                              return;
-                            }
-                            if(timer?.isActive ?? false) {
-                              timer!.cancel();
-                            }
-                            timer = Timer(delay, () {
-                              text = text.replaceAll(RegExp(r'\s+'), ' ');
-                              if(!mounted) {
-                                return;
-                              }
-                              listAnime = AnimeWorldScraper().getSearchList(text);
-                              _text = text.trim();
-                              setState(() {
-                                searchActivated = true;
-                              });
-                            });
-                          },
+                          onSubmitted: _search.submit,
+                          onChanged: _search.onChanged,
                         ),
                       ),
                       GestureDetector(
@@ -162,7 +133,7 @@ class _SearchPageState extends State<SearchPage> {
                         child: SizedBox(
                           width: 20,
                           height: 20,
-                          child: Icon(
+                          child: FaIcon(
                             FontAwesomeIcons.circleXmark,
                             size: 20,
                             color: Theme.of(context).colorScheme.secondary,
@@ -179,19 +150,18 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _futureBuilder(){
-    if(!searchActivated) {
-      return Container();
-    }
-    return FutureBuilder<List<Anime>>(
-      future: listAnime,
-      builder: (final context, final snap){
-        switch (snap.connectionState) {
-          case ConnectionState.done:
-            return snap.hasError ? DefaultErrorPage(error: snap.error.toString()) : GridViewAnime(animeList: snap.data!, controller: _controller,);
-          default:
-            return const ShimmerGridAnime();
+  Widget _results() {
+    return ListenableBuilder(
+      listenable: _search,
+      builder: (_, _) {
+        if (_search.isLoading) return const ShimmerGridAnime();
+        if (_search.error case final error?) {
+          return DefaultErrorPage(error: error.toString());
         }
+        final results = _search.results;
+        return results == null
+            ? const SizedBox.shrink()
+            : GridViewAnime(animeList: results, controller: _controller);
       },
     );
   }

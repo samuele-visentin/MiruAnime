@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:miru_anime/backend/database/app_settings.dart';
 import 'app_colors.dart';
@@ -24,7 +24,7 @@ enum TypeTheme {
 class AppTheme extends ChangeNotifier {
   late TypeTheme _type;
   late ThemeMode _mode;
-  AppTheme(final TypeTheme type) {
+  AppTheme(TypeTheme type) {
     _type = type;
     _mode = _getMode(type);
   }
@@ -32,14 +32,14 @@ class AppTheme extends ChangeNotifier {
   TypeTheme get type => _type;
   ThemeMode get mode => _mode;
 
-  set setTheme(final TypeTheme themeType) {
+  set setTheme(TypeTheme themeType) {
     AppSettings.saveInt(AppSettings.themeSetting, themeType.index);
     _mode = _getMode(themeType);
     _type = themeType;
     notifyListeners();
   }
 
-  ThemeMode _getMode(final TypeTheme themeType) {
+  ThemeMode _getMode(TypeTheme themeType) {
     switch (themeType) {
       case TypeTheme.purple:
         return ThemeMode.light;

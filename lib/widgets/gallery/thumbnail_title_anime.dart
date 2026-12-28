@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/pages/specific_page/specific_anime.dart';
 import 'package:miru_anime/utils/transition.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
@@ -27,7 +27,7 @@ class ThumbnailWithTitle extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           PageRouteBuilder(
-            pageBuilder: (_,__,___) => SpecificAnimePage(url: urlAnime),
+            pageBuilder: (_,_,_) => SpecificAnimePage(url: urlAnime),
             transitionsBuilder: transitionBuilder
           )
         );
@@ -35,7 +35,7 @@ class ThumbnailWithTitle extends StatelessWidget {
       onLongPress: () {
         Navigator.of(context).push(
           PageRouteBuilder(
-            pageBuilder: (_,__,___) => ViewImage(url: image),
+            pageBuilder: (_,_,_) => ViewImage(url: image),
             transitionsBuilder: transitionBuilder
         ));
       },

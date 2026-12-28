@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
+import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 
 class DefaultErrorPage extends StatelessWidget {
   final String error;
@@ -20,7 +21,7 @@ class DefaultErrorPage extends StatelessWidget {
         const Padding(padding: EdgeInsets.symmetric(vertical: 20)),
         Text(
           "Se l'app ancora non funziona molto probabilmente ciò "
-              'è dovuto al fatto che la struttura del sito (animeworld.tv) è ' 'cambiata o il sito stesso non è al momento raggiungibile '
+              'è dovuto al fatto che la struttura del sito (${AnimeWorldEndPoints.hostname}) è cambiata o il sito stesso non è al momento raggiungibile '
               '(in questo caso riprova più tardi).',
           style: Theme.of(context).textTheme.bodySmall!.apply(
             color: Theme.of(context).colorScheme.onSurface,

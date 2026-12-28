@@ -1,23 +1,29 @@
+/// The video servers supported by the app.
+enum ServerName {
+  animeworld('AnimeWorld Server', '9'),
+  vvvvid('VVVVID', '3'),
+  streamtape('Streamtape', '8'),
+  server2('Server 2', '6'),
+  doodStream('DoodStream', '2'),
+  userload('Userload', '17'),
+  youtube('YouTube', '4'),
+  streamlare('Streamlare', '25'),
+  vup('VUP', '18'),
+  none('', '');
 
-class ServerName {
-  final String _name;
+  final String label;
 
-  const ServerName._(this._name);
+  /// Identifier of the server in the pages of AnimeWorld.
+  final String siteId;
+
+  const ServerName(this.label, this.siteId);
+
+  /// The server with the given [siteId], or [none] if it isn't supported.
+  static ServerName fromSiteId(String? siteId) => values.firstWhere(
+    (server) => server.siteId == siteId,
+    orElse: () => none,
+  );
 
   @override
-  String toString() {
-    return _name;
-  }
-
-  static const animeworld = ServerName._('AnimeWorld Server');
-  static const vvvvid = ServerName._('VVVVID');
-  static const streamtape = ServerName._('Streamtape');
-  static const server2 = ServerName._('Server 2');
-  static const doodStream = ServerName._('DoodStream');
-  static const userload = ServerName._('Userload');
-  static const youtube = ServerName._('YouTube');
-  static const streamlare = ServerName._('Streamlare');
-  static const vup = ServerName._('VUP');
-  static const none = ServerName._('');
+  String toString() => label;
 }
-

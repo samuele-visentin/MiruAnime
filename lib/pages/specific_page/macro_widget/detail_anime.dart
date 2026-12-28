@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
@@ -100,7 +100,7 @@ class _ShimmerCast extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
       itemCount: 4,
-      itemBuilder: (_, __) {
+      itemBuilder: (_, _) {
         return const Padding(
           padding: EdgeInsets.symmetric(horizontal: 10),
           child: ShimmerBox(height: 150, width: 110,),
@@ -158,7 +158,7 @@ class _CastAvatar extends StatelessWidget {
       child: GestureDetector(
         onTap: () => Navigator.of(context).push(
           PageRouteBuilder(
-            pageBuilder: (_,__,___) => ViewImage(url: url, title: name,),
+            pageBuilder: (_,_,_) => ViewImage(url: url, title: name,),
             transitionsBuilder: transitionBuilder
           )
         ),
