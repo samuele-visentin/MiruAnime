@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,7 @@ void main() {
   final list = [anime(long, '3'), anime('Corto', '1012'), anime('Altro', '-')];
 
   Future<void> show(WidgetTester tester, Widget child) {
-    setUpApp();
+    CachedNetworkImageProvider.defaultCacheManager = FakeImages();
     tester.useScreen(phone);
     return tester.pumpWidget(
       MaterialApp(

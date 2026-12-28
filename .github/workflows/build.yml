@@ -61,6 +61,15 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
+      # Without it, the tests that use the database would be skipped.
+      - name: Install the ObjectBox library
+        if: matrix.target == 'android'
+        run: |
+          version=$(grep -A 8 '^  objectbox:' pubspec.lock | sed -n 's/.*version: "\(.*\)"/\1/p')
+          curl -fsSL "https://github.com/objectbox/objectbox-c/releases/download/v$version/objectbox-linux-x64.tar.gz" -o "$RUNNER_TEMP/objectbox.tar.gz"
+          sudo tar -xzf "$RUNNER_TEMP/objectbox.tar.gz" -C /usr/local lib/libobjectbox.so
+          sudo ldconfig
+
       # Without the secrets, the script uses the example keys. They are left out of
       # pull requests, because the keys end up inside the packages.
       - name: Write the keys of AniList and MyAnimeList
