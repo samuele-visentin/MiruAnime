@@ -20,6 +20,9 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// Whether the options fill the available width.
   final bool expanded;
 
+  /// Whether the current option takes the focus of a remote control.
+  final bool autofocus;
+
   const SegmentedTabs({
     super.key,
     required this.options,
@@ -27,6 +30,7 @@ class SegmentedTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.expanded = true,
+    this.autofocus = false,
   });
 
   @override
@@ -50,6 +54,7 @@ class SegmentedTabs<T> extends StatelessWidget {
         itemBuilder: (index, {required isSelected}) =>
             _label(context, labelOf(options[index]), isSelected: isSelected),
         radius: radius == null ? null : radius - _padding,
+        autofocus: autofocus,
       ),
     );
     // All the tabs are as wide as the widest one.

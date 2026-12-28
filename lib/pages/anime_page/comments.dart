@@ -51,7 +51,10 @@ class _SliverCommentsState extends State<SliverComments> {
           return SliverList.separated(
             itemCount: comments.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, index) => _Comment(comments[index]),
+            itemBuilder: (context, index) => _Comment(
+              comments[index],
+              autofocus: index == 0 && FormFactor.of(context).isTv,
+            ),
           );
         },
       ),
@@ -97,7 +100,8 @@ class _Comment extends StatelessWidget {
   static const _radius = 16.0;
 
   final UserComment comment;
-  const _Comment(this.comment);
+  final bool autofocus;
+  const _Comment(this.comment, {required this.autofocus});
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,7 @@ class _Comment extends StatelessWidget {
     return Pressable.outlined(
       onTap: () =>
           openPage(context, ViewImage(url: comment.image, title: comment.name)),
+      autofocus: autofocus,
       radius: _radius,
       child: Container(
         padding: const EdgeInsets.all(14),

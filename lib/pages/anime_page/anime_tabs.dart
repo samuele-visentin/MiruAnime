@@ -52,6 +52,7 @@ class _SliverAnimeTabsState extends State<SliverAnimeTabs> {
             labelOf: (tab) => tab.label,
             selected: _selected,
             onSelected: (tab) => setState(() => _selected = tab),
+            autofocus: FormFactor.of(context).isTv,
           ),
         ),
       ),

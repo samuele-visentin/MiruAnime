@@ -22,6 +22,9 @@ class SlidingTabs extends StatefulWidget {
   /// The one of the lens. If it is null, its sides are round.
   final double? radius;
 
+  /// Whether the current tab takes the focus.
+  final bool autofocus;
+
   const SlidingTabs({
     super.key,
     required this.count,
@@ -30,6 +33,7 @@ class SlidingTabs extends StatefulWidget {
     required this.labelOf,
     required this.itemBuilder,
     this.radius,
+    this.autofocus = false,
   });
 
   @override
@@ -177,6 +181,7 @@ class _SlidingTabsState extends State<SlidingTabs>
                       child: Pressable.outlined(
                         onTap: () => widget.onSelected(i),
                         isSelected: i == widget.selected,
+                        autofocus: widget.autofocus && i == widget.selected,
                         semanticLabel: widget.labelOf(i),
                         radius: widget.radius ?? 27,
                         child: const SizedBox.expand(),

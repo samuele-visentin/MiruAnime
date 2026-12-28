@@ -15,6 +15,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.android,
     Size size = phone,
     bool expanded = true,
+    bool autofocus = false,
     double textScale = 1,
   }) async {
     chosen = [];
@@ -44,6 +45,7 @@ void main() {
                       setState(() => selected = option);
                     },
                     expanded: expanded,
+                    autofocus: autofocus,
                   ),
                 ),
               ),
@@ -133,5 +135,17 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(chosen, ['Settimana', 'Mese']);
+  });
+
+  testWidgets('the current tab can start with the focus', (tester) async {
+    await show(tester, size: television, autofocus: true);
+    for (final key in [
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.select,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+    expect(chosen, ['Settimana']);
   });
 }
