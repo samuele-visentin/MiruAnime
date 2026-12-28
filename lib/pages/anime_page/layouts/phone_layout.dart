@@ -8,9 +8,10 @@ import 'package:miru_anime/pages/anime_page/anime_tabs.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
+import 'package:miru_anime/widgets/fixed_image_view.dart';
 import 'package:miru_anime/widgets/scroll_edge.dart';
 
-/// Everything in one column, under the image of the anime.
+/// Everything in one column, that scrolls over the image of the anime.
 class PhoneAnimeLayout extends StatefulWidget {
   final AnimeDetails details;
   final AnimeWorldSpecificAnime anime;
@@ -47,15 +48,20 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
   @override
   Widget build(BuildContext context) {
     final padding = context.pagePadding;
+    final imageHeight = MediaQuery.paddingOf(context).top + _imageHeight;
     return Stack(
       children: [
-        CustomScrollView(
-          controller: _controller,
-          slivers: [
-            SliverToBoxAdapter(child: _header(context)),
-            SliverAnimeTabs(details: details, anime: anime),
-            SliverPadding(padding: EdgeInsets.only(bottom: padding.bottom)),
-          ],
+        FixedImageView(
+          image: _image(context),
+          imageHeight: imageHeight,
+          child: CustomScrollView(
+            controller: _controller,
+            slivers: [
+              SliverToBoxAdapter(child: _header(context, imageHeight)),
+              SliverAnimeTabs(details: details, anime: anime),
+              SliverPadding(padding: EdgeInsets.only(bottom: padding.bottom)),
+            ],
+          ),
         ),
         _TopBar(
           details: details,
@@ -67,63 +73,44 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
     );
   }
 
-  Widget _header(BuildContext context) {
-    final background = context.colors.surface;
-    final imageHeight = MediaQuery.paddingOf(context).top + _imageHeight;
-    return Stack(
-      children: [
-        SizedBox(
-          height: imageHeight,
-          child: Stack(
-            fit: StackFit.expand,
+  Widget _image(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      CoverImage(
+        url: anime.image,
+        width: double.infinity,
+        height: double.infinity,
+        radius: 0,
+      ),
+      // The buttons and the status bar go over the image.
+      ColoredBox(color: context.colors.surface.withValues(alpha: 0.15)),
+    ],
+  );
+
+  Widget _header(BuildContext context, double imageHeight) {
+    return Padding(
+      padding: context.sidePadding.copyWith(top: imageHeight - _overlap),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 16,
             children: [
-              CoverImage(
-                url: anime.image,
-                width: double.infinity,
-                height: imageHeight,
-                radius: 0,
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [background.withValues(alpha: 0.15), background],
-                    stops: const [0.2, 0.98],
-                  ),
+              AnimePoster(url: anime.image, width: 112),
+              Expanded(
+                child: Column(
+                  spacing: 8,
+                  children: [AnimeTitle(anime.title), AnimeSummary(anime.info)],
                 ),
               ),
             ],
           ),
-        ),
-        Padding(
-          padding: context.sidePadding.copyWith(top: imageHeight - _overlap),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 16,
-                children: [
-                  AnimePoster(url: anime.image, width: 112),
-                  Expanded(
-                    child: Column(
-                      spacing: 8,
-                      children: [
-                        AnimeTitle(anime.title),
-                        AnimeSummary(anime.info),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: PlayActions(details),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: PlayActions(details),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
