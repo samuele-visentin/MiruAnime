@@ -26,11 +26,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // This key is in the repository, so that a package built on any computer or on GitHub
+        // can update the app. It is public: it doesn't prove who built a package.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // --android-project-arg=unsigned=true leaves the signature out (see tool/build.dart)
+            signingConfig =
+                if (providers.gradleProperty("unsigned").orNull == "true") {
+                    null
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 }

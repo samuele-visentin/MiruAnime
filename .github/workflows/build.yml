@@ -1,0 +1,79 @@
+name: Build
+
+# Builds the release packages with tool/build.dart, the same script used on a computer.
+# The APKs have the debug key of the project and the .ipa has no signature. They are
+# attached to the run as artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      unsigned:
+        description: Leave the APKs without a signature (they can't be installed)
+        type: boolean
+        default: false
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The tests run once, before the Android build.
+          - target: android
+            runner: ubuntu-latest
+            options: --test
+          - target: ios
+            runner: macos-26
+            options: ''
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ANILIST_ID: ${{ secrets.ANILIST_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java
+        if: matrix.target == 'android'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      # Without the secrets, the script uses the example keys. They are left out of
+      # pull requests, because the keys end up inside the packages.
+      - name: Write the keys of AniList and MyAnimeList
+        if: github.event_name != 'pull_request' && env.ANILIST_ID != ''
+        env:
+          ANILIST_SECRET: ${{ secrets.ANILIST_SECRET }}
+          MAL_ID: ${{ secrets.MAL_ID }}
+        run: printf 'ANILIST_ID=%s\nANILIST_SECRET=%s\nMAL_ID=%s\n' "$ANILIST_ID" "$ANILIST_SECRET" "$MAL_ID" > .env
+
+      - name: Build
+        run: >-
+          dart run tool/build.dart ${{ matrix.target }} ${{ matrix.options }}
+          ${{ matrix.target == 'android' && inputs.unsigned && '--unsigned' || '' }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: miruanime-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
