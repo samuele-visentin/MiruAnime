@@ -7,8 +7,9 @@
 
 import 'dart:io';
 
-import 'package:miru_anime/backend/sites/account/client_ids.dart';
-
+// The script starts before "pub get", when the packages can't be found.
+// ignore: avoid_relative_lib_imports
+import '../lib/backend/sites/account/client_ids.dart';
 import 'src/build_options.dart';
 
 const _outputDir = 'dist';
