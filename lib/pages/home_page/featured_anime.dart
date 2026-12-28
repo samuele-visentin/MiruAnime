@@ -7,11 +7,10 @@ import 'package:miru_anime/utils/navigation.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
-import 'package:miru_anime/widgets/glass.dart';
 
-/// The first anime of a ranking, under the name of the app.
+/// The first anime of a ranking, under the button for a random one.
 class FeaturedAnime extends StatelessWidget {
-  /// If it is null, there are only the name and the buttons.
+  /// If it is null, there is only the button.
   final Anime? anime;
 
   /// Why the anime is here.
@@ -26,10 +25,8 @@ class FeaturedAnime extends StatelessWidget {
     final header = Padding(
       padding: context.pagePadding,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          const _Logo(),
           AppIconButton(
             icon: Icons.shuffle_rounded,
             label: 'Anime casuale',
@@ -58,29 +55,6 @@ class FeaturedAnime extends StatelessWidget {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) => Glass(
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          'MiruAnime',
-          style: context.texts.titleLarge!.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-          textScaler: TextScaler.noScaling,
-        ),
-      ),
-    ),
-  );
-}
-
 class _Cover extends StatelessWidget {
   final Anime anime;
   final String label;
@@ -107,11 +81,14 @@ class _Cover extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
+                  // The status bar has to be readable also over a light image.
+                  background.withValues(alpha: 0.6),
+                  background.withValues(alpha: 0),
                   background.withValues(alpha: 0),
                   background.withValues(alpha: 0.75),
                   background,
                 ],
-                stops: const [0.3, 0.7, 0.96],
+                stops: const [0, 0.25, 0.3, 0.7, 0.96],
               ),
             ),
           ),
