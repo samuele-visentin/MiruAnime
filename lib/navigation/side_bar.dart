@@ -192,10 +192,28 @@ class _TvSideBar extends StatefulWidget {
 class _TvSideBarState extends State<_TvSideBar> {
   final _nodes = {for (final tab in AppTab.values) tab: FocusNode()};
   bool _isOpen = false;
+  AppTab? _current;
 
   static const _itemPadding = 12.0;
   static const _labelWidth =
       _TvSideBar.openWidth - _TvSideBar._leftMargin - _itemPadding * 2;
+
+  /// The page that had the focus is hidden when the user goes back to the home, and
+  /// something always has to have it.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = context.watch<CurrentTab>().value;
+    final hasChanged = _current != null && _current != current;
+    _current = current;
+    if (!hasChanged || _isOpen) return;
+    // After the hidden page has left it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (ModalRoute.isCurrentOf(context) ?? true)) {
+        _nodes[current]!.requestFocus();
+      }
+    });
+  }
 
   @override
   void dispose() {

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 
 /// A field to search a title.
@@ -26,6 +27,7 @@ class SearchField extends StatefulWidget {
 }
 
 class _SearchFieldState extends State<SearchField> {
+  final _field = FocusNode();
   late final _text = FocusNode(skipTraversal: true, onKeyEvent: _onKeyEvent);
 
   /// Up and down leave the field instead of moving the cursor.
@@ -44,8 +46,15 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   void dispose() {
+    _field.dispose();
     _text.dispose();
     super.dispose();
+  }
+
+  void _submit(String text) {
+    widget.onSubmitted(text);
+    // From here a remote control goes down to the results.
+    if (FormFactor.of(context).isTv) _field.requestFocus();
   }
 
   void _clear() {
@@ -61,6 +70,7 @@ class _SearchFieldState extends State<SearchField> {
     );
     return Pressable.outlined(
       onTap: _text.requestFocus,
+      focusNode: _field,
       autofocus: widget.autofocus,
       radius: 16,
       child: Container(
@@ -84,7 +94,7 @@ class _SearchFieldState extends State<SearchField> {
                 textInputAction: TextInputAction.search,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: widget.onChanged,
-                onSubmitted: widget.onSubmitted,
+                onSubmitted: _submit,
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: 'Cerca un titolo',
