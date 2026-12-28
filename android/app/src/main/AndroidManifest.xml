@@ -67,7 +67,8 @@
         </intent>
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android TV has no touchscreen, and phones and tablets have no leanback -->
+    <!-- Android TV has no touchscreen and may have no Wi-Fi, and phones and tablets have no leanback -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 </manifest>

@@ -61,12 +61,14 @@ dart run tool/build.dart ios       # an .ipa, only on a Mac
 | Android | JDK 17 or above, Android SDK 36 (Gradle downloads the rest) |
 | iOS | A Mac with Xcode 16 or above and CocoaPods 1.16.2 or above |
 
-The packages aren't signed with a certificate, so they can't be installed as they are:
+No certificate is needed:
 
-- **Android**: add `--debug-key` to sign the APKs with the debug key of your computer, which is enough
-  to install them. An update must be signed with the same key as the installed app.
-- **iOS**: install the `.ipa` with a tool that signs it with your Apple ID, like AltStore or Sideloadly,
-  or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on your iPhone.
+- **Android**: the APKs can be installed on phones, tablets and Android TV. They are signed with the
+  debug key of the project, which is always the same, so a new build updates the installed one. Many TVs
+  need the `armeabi-v7a` APK. `--unsigned` leaves the signature out.
+- **iOS**: the `.ipa` has no signature. Install it with a tool that signs it with your Apple ID, like
+  AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
+  your iPhone.
 
 The other options are in `dart run tool/build.dart --help`. The *Build* workflow on GitHub runs the same
 command for both systems: start it from the *Actions* tab and download the packages from the run.

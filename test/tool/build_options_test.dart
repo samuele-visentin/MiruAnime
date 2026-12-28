@@ -42,7 +42,7 @@ void main() {
   });
 
   group('Android arguments', () {
-    test('build an unsigned APK for each architecture, by default', () {
+    test('build a signed APK for each architecture, by default', () {
       expect(androidBuildArguments(BuildOptions.parse(['android'])), [
         'build',
         'apk',
@@ -55,13 +55,13 @@ void main() {
       final options = BuildOptions.parse([
         'android',
         '--universal',
-        '--debug-key',
+        '--unsigned',
       ]);
       expect(androidBuildArguments(options), [
         'build',
         'apk',
         '--release',
-        '--android-project-arg=signWithDebugKey=true',
+        '--android-project-arg=unsigned=true',
       ]);
     });
   });
@@ -74,11 +74,11 @@ void main() {
 
   test('the names of the packages say if they are unsigned', () {
     expect(
-      androidPackageName('1.6.0', 'arm64-v8a', debugKey: false),
+      androidPackageName('1.6.0', 'arm64-v8a', unsigned: true),
       'miruanime-1.6.0-arm64-v8a-unsigned.apk',
     );
     expect(
-      androidPackageName('1.6.0', 'universal', debugKey: true),
+      androidPackageName('1.6.0', 'universal', unsigned: false),
       'miruanime-1.6.0-universal.apk',
     );
     expect(iosPackageName('1.6.0'), 'miruanime-1.6.0-ios-unsigned.ipa');

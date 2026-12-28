@@ -79,7 +79,7 @@ Future<List<File>> _buildAndroid(BuildOptions options, String version) async {
       File(
         '$_apkDir/${options.universal ? 'app-release.apk' : 'app-$abi-release.apk'}',
       ).copySync(
-        '$_outputDir/${androidPackageName(version, abi, debugKey: options.debugKey)}',
+        '$_outputDir/${androidPackageName(version, abi, unsigned: options.unsigned)}',
       ),
   ];
 }

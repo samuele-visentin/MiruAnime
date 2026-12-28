@@ -1,12 +1,13 @@
 name: Build
 
 # Builds the release packages with tool/build.dart, the same script used on a computer.
-# The packages have no signature, and are attached to the run as artifacts.
+# The APKs have the debug key of the project and the .ipa has no signature. They are
+# attached to the run as artifacts.
 on:
   workflow_dispatch:
     inputs:
-      debug_key:
-        description: Sign the APKs with a debug key, so that they can be installed
+      unsigned:
+        description: Leave the APKs without a signature (they can't be installed)
         type: boolean
         default: false
   pull_request:
@@ -69,7 +70,7 @@ jobs:
       - name: Build
         run: >-
           dart run tool/build.dart ${{ matrix.target }} ${{ matrix.options }}
-          ${{ matrix.target == 'android' && inputs.debug_key && '--debug-key' || '' }}
+          ${{ matrix.target == 'android' && inputs.unsigned && '--unsigned' || '' }}
 
       - uses: actions/upload-artifact@v7
         with:
