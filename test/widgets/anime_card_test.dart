@@ -74,6 +74,33 @@ void main() {
     expect(title.textAlign, TextAlign.center);
   });
 
+  for (final (width, visible) in [
+    (360.0, 2),
+    (390.0, 2),
+    (412.0, 2),
+    (430.0, 3),
+  ]) {
+    testWidgets('a phone $width wide shows $visible posters and a part of the '
+        'next one', (tester) async {
+      await show(
+        tester,
+        AnimeRow(
+          title: 'Lista',
+          anime: [for (var i = 0; i < 9; i++) anime('Anime $i', '1')],
+        ),
+      );
+      tester.useScreen(Size(width, 844));
+      await tester.pump();
+      final posters = [
+        for (var i = 0; i < 9; i++)
+          tester.getRect(find.byType(AnimeCard).at(i)),
+      ];
+
+      expect(posters.where((poster) => poster.right <= width).length, visible);
+      expect(posters[visible].left, lessThan(width));
+    });
+  }
+
   testWidgets('an empty row is hidden', (tester) async {
     await show(tester, const AnimeRow(title: 'Vuota', anime: []));
 
