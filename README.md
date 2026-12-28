@@ -21,7 +21,9 @@ On a tablet:
 
 <img src="images/tablet.jpg" alt="Page of an anime on a tablet" width="700">
 
-The anime in these images are invented.
+On a television:
+
+<img src="images/tv.jpg" alt="Page of an anime on a television" width="700">
 
 ## Features
 
