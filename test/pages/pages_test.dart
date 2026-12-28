@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/episode_info.dart';
+import 'package:miru_anime/pages/home_page/featured_anime.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:provider/provider.dart';
@@ -28,6 +30,29 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
 
   group('home', () {
+    for (final (name, size) in [('phone', phone), ('tablet', tablet)]) {
+      testWidgets('has only the random button at the top on a $name', (
+        tester,
+      ) async {
+        tester.view.padding = const FakeViewPadding(top: 94);
+        addTearDown(tester.view.reset);
+        await tester.openApp(size);
+
+        expect(find.text('MiruAnime'), findsNothing);
+        final cover = tester.getRect(find.byType(FeaturedAnime));
+        final button = tester.getRect(
+          find.ancestor(
+            of: find.byIcon(Icons.shuffle_rounded),
+            matching: find.byType(AppIconButton),
+          ),
+        );
+        // The image goes under the status bar, and the button doesn't.
+        expect(cover.top, 0);
+        expect(button.top, greaterThanOrEqualTo(94 / 2));
+        expect(button.right, greaterThan(size.width - 40));
+      });
+    }
+
     testWidgets('shows its sections', (tester) async {
       await tester.openApp();
 
