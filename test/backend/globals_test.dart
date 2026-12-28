@@ -20,7 +20,6 @@ import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/app.dart';
 import '../support/fake_http.dart';
 
 void main() {
@@ -210,67 +209,6 @@ void main() {
 
     test('is empty without a link', () async {
       expect(await Anilist().getCastAnime(null), isEmpty);
-    });
-  });
-
-  group('AniList episode images', () {
-    Future<Map<int, String>> parse(
-      Map<String, String> episodes, {
-      int? count,
-      String? prequelFormat,
-    }) => Anilist(
-      dio: FakeHttp(
-        (_) => json(
-          streamingEpisodes(
-            episodes,
-            count: count,
-            prequelFormat: prequelFormat,
-          ),
-        ),
-      ).createDio(),
-    ).getEpisodeImages('https://anilist.co/anime/21');
-
-    test('are found by the number in the title', () async {
-      expect(await parse({'Episode 1 - A': 'a', 'Episode 12': 'b'}), {
-        1: 'a',
-        12: 'b',
-      });
-    });
-
-    test('are left out if the number is not clear', () async {
-      expect(
-        await parse({
-          'Episode 1 - A': 'a',
-          'Episode 2.5 - Recap': 'b',
-          'Special 3': 'c',
-          'Episode 4 - One': 'd',
-          'Episode 4 - Another': 'e',
-          'Episode 5': '',
-        }),
-        {1: 'a'},
-      );
-    });
-
-    test('are left out if they may be of the previous season', () async {
-      const episodes = {'Episode 1': 'a', 'Episode 2': 'b'};
-
-      expect(await parse(episodes, prequelFormat: 'TV'), isEmpty);
-      expect(await parse(episodes, prequelFormat: 'OVA'), hasLength(2));
-    });
-
-    test('are left out if there are more than the episodes', () async {
-      const episodes = {'Episode 1': 'a', 'Episode 2': 'b'};
-
-      expect(await parse(episodes, count: 1), isEmpty);
-      expect(await parse(episodes, count: 2), hasLength(2));
-    });
-
-    test('are left out if they start from another season', () async {
-      expect(await parse({'Episode 13': 'a', 'Episode 14': 'b'}), isEmpty);
-    });
-
-    test('are empty without a link', () async {
-      expect(await Anilist().getEpisodeImages(null), isEmpty);
     });
   });
 

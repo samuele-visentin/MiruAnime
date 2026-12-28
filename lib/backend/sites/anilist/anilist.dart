@@ -144,69 +144,6 @@ class Anilist {
     return cast;
   }
 
-  static final _episodeTitle = RegExp(r'^Episode (\d+)(?![\d.])');
-
-  /// The images of the episodes of the anime at [link], by number.
-  ///
-  /// AniList knows only the episodes on the official streaming services, and
-  /// their number is only in the title. When it isn't clear which episode an
-  /// image belongs to, the image is left out.
-  Future<Map<int, String>> getEpisodeImages(String? link) async {
-    final id = mediaIdFromLink(link);
-    if (id == null) return {};
-    const query = r'''
-    query($id: Int) {
-      Media(id: $id) {
-        episodes
-        streamingEpisodes {
-          title
-          thumbnail
-          site
-        }
-        relations {
-          edges {
-            relationType
-            node {
-              format
-            }
-          }
-        }
-      }
-    }
-    ''';
-    final data = await _request(query, {'id': id});
-    final media = data['Media'];
-    // The later seasons often have the images of the first one.
-    final hasPrequel = (media['relations']?['edges'] ?? const []).any(
-      (edge) =>
-          edge['relationType'] == 'PREQUEL' &&
-          const ['TV', 'ONA'].contains(edge['node']['format']),
-    );
-    if (hasPrequel) return {};
-
-    final bySite = <String, Map<int, Set<String>>>{};
-    for (final episode in media['streamingEpisodes'] ?? const []) {
-      final match = _episodeTitle.firstMatch(episode['title'] ?? '');
-      final String image = episode['thumbnail'] ?? '';
-      if (match == null || image.isEmpty) continue;
-      bySite
-          .putIfAbsent(episode['site'] ?? '', () => {})
-          .putIfAbsent(int.parse(match[1]!), () => {})
-          .add(image);
-    }
-    final int? count = media['episodes'];
-    // Otherwise the site counts the episodes of more seasons together.
-    bool isThisSeason(Iterable<int> numbers) =>
-        numbers.contains(1) &&
-        (count == null || numbers.every((n) => n <= count));
-    return {
-      for (final images in bySite.values)
-        if (isThisSeason(images.keys))
-          for (final MapEntry(key: number, value: found) in images.entries)
-            if (found.length == 1) number: found.single,
-    };
-  }
-
   /// Sends a GraphQL request and returns its `data`.
   Future<Map<String, dynamic>> _request(
     String query,

@@ -8,12 +8,13 @@ import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
 import 'package:miru_anime/backend/models/comment.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
-import 'package:miru_anime/backend/sites/tenrai/tenrai.dart';
+import 'package:miru_anime/logic/episode_catalogue.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 
 /// The state of the page of an anime.
@@ -51,7 +52,8 @@ class AnimeDetails extends ChangeNotifier {
   StreamSubscription<AnimeDatabase?>? _subscription;
   final _comments = <String, Future<List<UserComment>>>{};
   Future<List<AnimeCast>>? _cast;
-  Map<int, String> _episodeImages = {};
+  Map<int, EpisodeInfo> _episodeInfo = const {};
+  final _brokenImages = <String>{};
 
   /// Null until the address of the random anime is known.
   String? get url => _url;
@@ -131,16 +133,26 @@ class AnimeDetails extends ChangeNotifier {
     _ => Duration.zero,
   };
 
+  EpisodeInfo? _infoOf(AnimeWorldEpisode episode) {
+    // Otherwise the sites may count the episodes in different ways.
+    final startsFromOne = int.tryParse(episodes.firstOrNull?.title ?? '') == 1;
+    return startsFromOne ? _episodeInfo[int.tryParse(episode.title)] : null;
+  }
+
+  /// The title of [episode], or null if only its number is known.
+  String? titleOf(AnimeWorldEpisode episode) => _infoOf(episode)?.title;
+
+  bool get hasTitles => episodes.any((episode) => titleOf(episode) != null);
+
   /// The image of [episode], or null if there is none.
   String? imageOf(AnimeWorldEpisode episode) {
-    // Otherwise the two sites may count the episodes in different ways.
-    final startsFromOne = int.tryParse(episodes.firstOrNull?.title ?? '') == 1;
-    return startsFromOne ? _episodeImages[int.tryParse(episode.title)] : null;
+    final image = _infoOf(episode)?.image;
+    return _brokenImages.contains(image) ? null : image;
   }
 
   /// Goes back to the plain look for [episode], whose image can't be loaded.
   void removeImage(AnimeWorldEpisode episode) {
-    _episodeImages.remove(int.tryParse(episode.title));
+    if (imageOf(episode) case final image?) _brokenImages.add(image);
     _notify();
   }
 
@@ -159,7 +171,7 @@ class AnimeDetails extends ChangeNotifier {
         _saved = saved;
         _notify();
       });
-      _loadEpisodeImages(anime);
+      _loadEpisodeInfo(anime);
       SavedMediaIds.save(anime.animeID, anime.mediaIds);
       _lists.refresh();
     } catch (error) {
@@ -168,19 +180,19 @@ class AnimeDetails extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _loadEpisodeImages(AnimeWorldSpecificAnime anime) async {
-    // MyAnimeList keeps the seasons apart better than AniList.
-    final sources = [
-      () => Tenrai().getEpisodeImages(anime.myanimelistLink),
-      () => Anilist().getEpisodeImages(anime.anilistLink),
-    ];
-    for (final source in sources) {
-      try {
-        _episodeImages = await source();
-      } catch (_) {
-        // Without images, the episodes keep the plain look.
-      }
-      if (_episodeImages.isNotEmpty) return _notify();
+  Future<void> _loadEpisodeInfo(AnimeWorldSpecificAnime anime) async {
+    final numbers = episodes
+        .map((episode) => int.tryParse(episode.title))
+        .nonNulls;
+    if (numbers.isEmpty) return;
+    final catalogue = EpisodeCatalogue.shared.load(
+      anime.mediaIds,
+      last: numbers.reduce(max),
+    );
+    await for (final info in catalogue) {
+      if (_disposed) return;
+      _episodeInfo = info;
+      _notify();
     }
   }
 

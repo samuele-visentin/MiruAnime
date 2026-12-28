@@ -8,8 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/store.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/logic/episode_catalogue.dart';
 import 'package:miru_anime/main.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,19 +39,20 @@ String defaultSite(Uri uri) => switch (uri.path) {
   _ => listPage(['Primo', 'Secondo']),
 };
 
-/// Prepares an empty database and a fake site for the next test. AniList has the
-/// given [episodeImages], by title of the episode.
+/// Prepares an empty database and a fake site for the next test. ani.zip has the
+/// given [episodes].
 void setUpApp([
   String Function(Uri uri) site = defaultSite,
-  Map<String, String> episodeImages = const {},
+  Map<int, EpisodeInfo> episodes = const {},
 ]) {
+  EpisodeCatalogue.shared = EpisodeCatalogue();
   ObjectBox.store = openTestStore();
   SharedPreferences.setMockInitialValues({});
   CachedNetworkImageProvider.defaultCacheManager = FakeImages();
   sharedDio.httpClientAdapter = FakeHttp(
     (request) => json(
-      request.uri.host == 'graphql.anilist.co'
-          ? streamingEpisodes(episodeImages)
+      request.uri.host == 'api.ani.zip'
+          ? aniZipEpisodes(episodes)
           : '{"tag_name": "v1.0"}',
     ),
   );
@@ -62,29 +65,14 @@ void setUpApp([
   );
 }
 
-/// The answer of AniList with the images of the episodes.
-String streamingEpisodes(
-  Map<String, String> images, {
-  int? count,
-  String? prequelFormat,
-}) => jsonEncode({
-  'data': {
-    'Media': {
-      'episodes': count,
-      'relations': {
-        'edges': [
-          if (prequelFormat != null)
-            {
-              'relationType': 'PREQUEL',
-              'node': {'format': prequelFormat},
-            },
-        ],
+/// The answer of ani.zip with the given episodes.
+String aniZipEpisodes(Map<int, EpisodeInfo> episodes) => jsonEncode({
+  'episodes': {
+    for (final MapEntry(key: number, value: episode) in episodes.entries)
+      '$number': {
+        'title': {'en': episode.title},
+        'image': episode.image,
       },
-      'streamingEpisodes': [
-        for (final MapEntry(key: title, value: image) in images.entries)
-          {'title': title, 'thumbnail': image, 'site': 'Crunchyroll'},
-      ],
-    },
   },
 });
 

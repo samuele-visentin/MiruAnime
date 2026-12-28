@@ -1,5 +1,6 @@
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
 import 'package:miru_anime/backend/globals/external_player.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
@@ -77,6 +78,17 @@ extension EpisodeActions on AnimeDetails {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (titleOf(episode) case final title?)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                    child: Text(
+                      title,
+                      style: context.texts.bodyMedium!.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 DialogOption(
                   label: 'Guarda',
                   icon: Icons.play_arrow_rounded,

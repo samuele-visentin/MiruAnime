@@ -36,7 +36,7 @@ class SliverEpisodes extends StatelessWidget {
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
                 crossAxisSpacing: 28,
-                mainAxisExtent: 68,
+                mainAxisExtent: _EpisodeLine.heightOf(context),
               ),
               itemCount: episodes.length,
               itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
@@ -52,6 +52,40 @@ class _EpisodeLine extends StatelessWidget {
   final AnimeDetails details;
   final AnimeWorldEpisode episode;
   const _EpisodeLine(this.details, this.episode);
+
+  static const _numberHeight = 20.0;
+  static const _titleHeight = 16.0;
+
+  /// Enough for the number and two lines of title, also with a bigger text.
+  static double heightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(_numberHeight + _titleHeight * 2) +
+      16;
+
+  Widget _number(
+    BuildContext context, {
+    required bool isLast,
+    required Color color,
+  }) => Row(
+    children: [
+      Flexible(
+        child: Text(
+          'Episodio ${episode.title}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.texts.titleMedium!.copyWith(color: color),
+        ),
+      ),
+      if (isLast) ...[
+        const SizedBox(width: 6),
+        Icon(
+          Icons.history_rounded,
+          semanticLabel: 'Ultimo visto',
+          color: color,
+          size: 18,
+        ),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -82,25 +116,25 @@ class _EpisodeLine extends StatelessWidget {
                     else
                       Icon(Icons.play_arrow_rounded, color: color, size: 22),
                     const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        'Episodio ${episode.title}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: texts.titleMedium!.copyWith(color: color),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _number(context, isLast: isLast, color: color),
+                          if (details.titleOf(episode) case final title?)
+                            Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: texts.bodySmall!.copyWith(
+                                height: _titleHeight / 13,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (isLast) ...[
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          'Ultimo visto',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: texts.labelMedium!.copyWith(color: color),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -167,7 +201,7 @@ class _EpisodeImage extends StatelessWidget {
   }
 }
 
-/// The episodes in a grid of numbers, quick to cross with a remote control.
+/// The episodes in a grid, quick to cross with a remote control.
 /// Holding the confirmation key shows the other actions.
 class SliverEpisodeNumbers extends StatelessWidget {
   final AnimeDetails details;
@@ -175,16 +209,18 @@ class SliverEpisodeNumbers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The titles need more space than the numbers.
+    final (columns, height) = details.hasTitles ? (4, 104.0) : (6, 72.0);
     return SliverPadding(
       padding: context.sidePadding,
       sliver: SliverEpisodeGroups(
         details: details,
         builder: (episodes) => SliverGrid.builder(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 6,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            mainAxisExtent: 72,
+            mainAxisExtent: height,
           ),
           itemCount: episodes.length,
           itemBuilder: (_, index) => _EpisodeNumber(details, episodes[index]),
@@ -204,7 +240,6 @@ class _EpisodeNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
     final isLast = episode == details.lastWatched;
     final color = isLast ? colors.secondary : colors.onSurface;
     return Pressable.outlined(
@@ -244,28 +279,61 @@ class _EpisodeNumber extends StatelessWidget {
             ),
           ],
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: FittedBox(
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isLast ? 'Ultimo visto' : 'Episodio',
-                    style: texts.labelMedium!.copyWith(color: color),
-                  ),
-                  Text(
-                    episode.title,
-                    style: texts.headlineSmall!.copyWith(color: color),
-                  ),
-                ],
-              ),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: switch (details.titleOf(episode)) {
+              final title? => _titled(context, title, color),
+              null => _plain(context, isLast: isLast, color: color),
+            },
           ),
         ],
       ),
     );
   }
+
+  Widget _titled(BuildContext context, String title, Color color) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        episode == details.lastWatched
+            ? 'Episodio ${episode.title}, ultimo visto'
+            : 'Episodio ${episode.title}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.texts.labelMedium!.copyWith(color: color),
+      ),
+      const SizedBox(height: 2),
+      Flexible(
+        child: Text(
+          title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: context.texts.titleMedium!.copyWith(color: color),
+        ),
+      ),
+    ],
+  );
+
+  Widget _plain(
+    BuildContext context, {
+    required bool isLast,
+    required Color color,
+  }) => FittedBox(
+    alignment: Alignment.centerLeft,
+    fit: BoxFit.scaleDown,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isLast ? 'Ultimo visto' : 'Episodio',
+          style: context.texts.labelMedium!.copyWith(color: color),
+        ),
+        Text(
+          episode.title,
+          style: context.texts.headlineSmall!.copyWith(color: color),
+        ),
+      ],
+    ),
+  );
 }

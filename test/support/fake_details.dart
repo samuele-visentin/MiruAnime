@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/logic/anime_details.dart';
+import 'package:miru_anime/logic/episode_catalogue.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 
 import 'app.dart';
@@ -34,9 +36,21 @@ class NoSync extends Fake implements ProgressSync {
   ) async => [];
 }
 
-/// Loads an anime from the given page, without a database.
-Future<AnimeDetails> openDetails({String? body, OnlineLists? lists}) async {
-  sharedDio.httpClientAdapter = FakeHttp((_) => json(streamingEpisodes({})));
+/// Loads an anime from the given page, without a database. ani.zip has the given
+/// [episodes].
+Future<AnimeDetails> openDetails({
+  String? body,
+  OnlineLists? lists,
+  Map<int, EpisodeInfo> episodes = const {},
+}) async {
+  EpisodeCatalogue.shared = EpisodeCatalogue();
+  sharedDio.httpClientAdapter = FakeHttp(
+    (request) => json(
+      request.uri.host == 'api.ani.zip'
+          ? aniZipEpisodes(episodes)
+          : '{"data": []}',
+    ),
+  );
   AnimeWorldClient.shared = AnimeWorldClient(
     dio: FakeHttp((_) => page(body ?? animePage())).createDio(),
   );
