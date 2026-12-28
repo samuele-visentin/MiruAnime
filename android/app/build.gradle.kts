@@ -26,17 +26,6 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-        // This key is in the repository, so that a package built on any computer or on GitHub
-        // can update the app. It is public: it doesn't prove who built a package.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
     packaging {
         // The native libraries are more than half of the app. Compressed, they make the APK
         // much smaller to download; Android extracts them when it installs the app.
@@ -45,6 +34,8 @@ android {
 
     buildTypes {
         release {
+            // The debug key of the computer, which is not in the repository. Android updates the
+            // app only if the key is the same: the releases have to come from the same computer.
             // --android-project-arg=unsigned=true leaves the signature out (see tool/build.dart)
             signingConfig =
                 if (providers.gradleProperty("unsigned").orNull == "true") {

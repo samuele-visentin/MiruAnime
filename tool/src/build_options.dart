@@ -54,7 +54,7 @@ Usage: dart run tool/build.dart [android] [ios] [all] [options]
 Without a target, it builds all that this computer can build.
 
   --unsigned    Build APKs without a signature, which can't be installed. By default,
-                they have the debug key of the project.
+                they have the debug key of this computer.
   --test        Run the analyzer and the tests before the build.
   -h, --help    Show this text.
 

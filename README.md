@@ -88,8 +88,11 @@ dart run tool/build.dart ios       # an .ipa, only on a Mac
 No certificate is needed:
 
 - **Android**: the APKs can be installed on phones, tablets and Android TV. They are signed with the
-  debug key of the project, which is always the same, so a new build updates the installed one. Many TVs
-  need the `armeabi-v7a` APK; if in doubt, the universal one works on every device. `--unsigned` leaves the signature out.
+  debug key of the computer, `.android/debug.keystore` in the folder of the user. An APK updates the
+  installed app only if the key is the same, so build all the releases on the same computer and keep a copy
+  of that file in a safe place, out of the repository. The build number in `pubspec.yaml` also has to grow
+  at every release. Many TVs need the `armeabi-v7a` APK; if in doubt, the universal one works on every
+  device. `--unsigned` leaves the signature out.
 - **iOS**: the `.ipa` has no signature. Install it with a tool that signs it with your Apple ID, like
   AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
   your iPhone.

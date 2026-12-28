@@ -1,9 +1,9 @@
 name: Build
 
 # Builds the release packages with tool/build.dart, the same script used on a computer.
-# The APKs have the debug key of the project and the .ipa has no signature. They are
-# attached to the run as artifacts. It only starts by hand, from the Actions tab, or with a
-# push whose last commit has [run ci] in its message.
+# The APKs have a new debug key each time, so they can't update an installed app, and the
+# .ipa has no signature. They are attached to the run as artifacts. It only starts by hand,
+# from the Actions tab, or with a push whose last commit has [run ci] in its message.
 on:
   workflow_dispatch:
     inputs:
