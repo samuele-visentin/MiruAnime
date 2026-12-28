@@ -93,7 +93,10 @@ class _EpisodeLine extends StatelessWidget {
                 child: Row(
                   children: [
                     if (details.imageOf(episode) case final image?)
-                      _EpisodeImage(image)
+                      _EpisodeImage(
+                        image,
+                        onError: () => details.removeImage(episode),
+                      )
                     else
                       Icon(Icons.play_arrow_rounded, color: color, size: 22),
                     const SizedBox(width: 10),
@@ -147,7 +150,8 @@ class _EpisodeImage extends StatelessWidget {
   static const _height = 52.0;
 
   final String url;
-  const _EpisodeImage(this.url);
+  final VoidCallback onError;
+  const _EpisodeImage(this.url, {required this.onError});
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +159,13 @@ class _EpisodeImage extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        CoverImage(url: url, width: _width, height: _height, radius: 8),
+        CoverImage(
+          url: url,
+          width: _width,
+          height: _height,
+          radius: 8,
+          onError: onError,
+        ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: colors.surface.withValues(alpha: 0.75),
@@ -233,6 +243,7 @@ class _EpisodeNumber extends StatelessWidget {
               width: double.infinity,
               height: double.infinity,
               radius: _radius,
+              onError: () => details.removeImage(episode),
             ),
             // Keeps the number readable over any image.
             DecoratedBox(

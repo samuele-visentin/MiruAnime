@@ -11,12 +11,16 @@ class CoverImage extends StatelessWidget {
   final double height;
   final double radius;
 
+  /// Called if the image can't be loaded.
+  final VoidCallback? onError;
+
   const CoverImage({
     super.key,
     required this.url,
     required this.width,
     required this.height,
     this.radius = 12,
+    this.onError,
   });
 
   /// Big pictures are decoded at about the size they are shown, to save memory.
@@ -39,6 +43,7 @@ class CoverImage extends StatelessWidget {
         height: height,
         fit: BoxFit.cover,
         memCacheWidth: _cacheWidth(context),
+        errorListener: (_) => onError?.call(),
         placeholder: (_, _) => ColoredBox(color: colors.surfaceContainerLow),
         errorWidget: (_, _, _) => ColoredBox(
           color: colors.surfaceContainer,

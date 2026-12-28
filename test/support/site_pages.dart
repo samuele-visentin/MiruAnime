@@ -110,6 +110,7 @@ String animePage({String? without, bool labels = true}) =>
 <div id="thumbnail-watch"><img src="https://img.site/cover.jpg"></div>
 <div id="player" data-anime-id="77"></div>
 <a id="anilist-button" href="https://anilist.co/anime/21/"></a>
+<a id="mal-button" href="https://myanimelist.net/anime/21"></a>
 <div class="server" data-name="8"><a data-id="s1" data-episode-id="c1" href="/play/x/s1">1</a></div>
 <div class="server" data-name="999"><a data-id="z" href="/">1</a></div>
 <div class="server" data-name="9">

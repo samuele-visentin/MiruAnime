@@ -111,6 +111,28 @@ void main() {
     await wait();
 
     expect(other.episodes.map(other.imageOf), ['image', null]);
+
+    other.removeImage(other.episodes.first);
+    expect(other.episodes.map(other.imageOf), [null, null]);
+  });
+
+  test('prefers the images of MyAnimeList', () async {
+    sharedDio.httpClientAdapter = FakeHttp(
+      (request) => json(
+        request.uri.host == 'api.tenrai.org'
+            ? '''
+              {"pagination": {"last_visible_page": 1}, "data": [
+                {"episode": "Episode 1", "images": {"jpg": {"image_url": "mal"}}}
+              ]}'''
+            : streamingEpisodes({'Episode 1': 'anilist'}),
+      ),
+    );
+    final other = create();
+    addTearDown(other.dispose);
+    await other.load();
+    await wait();
+
+    expect(other.episodes.map(other.imageOf), ['mal', null]);
   });
 
   test('without images the episodes are still there', () async {

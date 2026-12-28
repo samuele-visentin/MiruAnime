@@ -187,8 +187,20 @@ void main() {
   });
 
   group('AniList episode images', () {
-    Future<Map<int, String>> parse(Map<String, String> episodes) => Anilist(
-      dio: FakeHttp((_) => json(streamingEpisodes(episodes))).createDio(),
+    Future<Map<int, String>> parse(
+      Map<String, String> episodes, {
+      int? count,
+      String? prequelFormat,
+    }) => Anilist(
+      dio: FakeHttp(
+        (_) => json(
+          streamingEpisodes(
+            episodes,
+            count: count,
+            prequelFormat: prequelFormat,
+          ),
+        ),
+      ).createDio(),
     ).getEpisodeImages('https://anilist.co/anime/21');
 
     test('are found by the number in the title', () async {
@@ -210,6 +222,20 @@ void main() {
         }),
         {1: 'a'},
       );
+    });
+
+    test('are left out if they may be of the previous season', () async {
+      const episodes = {'Episode 1': 'a', 'Episode 2': 'b'};
+
+      expect(await parse(episodes, prequelFormat: 'TV'), isEmpty);
+      expect(await parse(episodes, prequelFormat: 'OVA'), hasLength(2));
+    });
+
+    test('are left out if there are more than the episodes', () async {
+      const episodes = {'Episode 1': 'a', 'Episode 2': 'b'};
+
+      expect(await parse(episodes, count: 1), isEmpty);
+      expect(await parse(episodes, count: 2), hasLength(2));
     });
 
     test('are left out if they start from another season', () async {
