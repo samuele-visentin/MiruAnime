@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
-import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/utils/platform.dart';
+import 'package:miru_anime/widgets/sliding_tabs.dart';
 
-/// A choice among a few options, always all visible.
+/// A choice among a few options, always all visible. It can be changed also by
+/// sliding a finger.
 class SegmentedTabs<T> extends StatelessWidget {
   static const _radius = 16.0;
   static const _padding = 4.0;
+
+  /// More than half of the height, also with a bigger text.
+  static const _roundRadius = 60.0;
 
   final List<T> options;
   final String Function(T option) labelOf;
@@ -27,55 +32,50 @@ class SegmentedTabs<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
+    // On iOS the sides are round, like in its bars.
+    final radius = context.isIOS ? null : _radius;
+    final selected = options.indexOf(this.selected);
+    final tabs = Container(
       padding: const EdgeInsets.all(_padding),
       decoration: BoxDecoration(
         color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(_radius),
+        borderRadius: BorderRadius.circular(radius ?? _roundRadius),
         border: Border.all(color: colors.outline),
       ),
-      child: Row(
-        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          for (final option in options)
-            expanded
-                ? Expanded(child: _tab(context, option))
-                : _tab(context, option),
-        ],
+      child: SlidingTabs(
+        count: options.length,
+        selected: selected < 0 ? null : selected,
+        onSelected: (index) => onSelected(options[index]),
+        labelOf: (index) => labelOf(options[index]),
+        itemBuilder: (index, {required isSelected}) =>
+            _label(context, labelOf(options[index]), isSelected: isSelected),
+        radius: radius == null ? null : radius - _padding,
       ),
     );
+    // All the tabs are as wide as the widest one.
+    return expanded ? tabs : IntrinsicWidth(child: tabs);
   }
 
-  Widget _tab(BuildContext context, T option) {
-    final colors = context.colors;
-    final isSelected = option == selected;
-    return Pressable.outlined(
-      onTap: () => onSelected(option),
-      isSelected: isSelected,
-      radius: _radius - _padding,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: EdgeInsets.symmetric(horizontal: expanded ? 4 : 18),
-        alignment: expanded ? Alignment.center : null,
-        decoration: BoxDecoration(
-          color: isSelected ? colors.inverseSurface : null,
-          borderRadius: BorderRadius.circular(_radius - _padding),
-        ),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            labelOf(option),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.texts.titleSmall!.copyWith(
-              color: isSelected
-                  ? colors.onInverseSurface
-                  : colors.onSurfaceVariant,
-            ),
-          ),
+  Widget _label(
+    BuildContext context,
+    String label, {
+    required bool isSelected,
+  }) => Container(
+    constraints: const BoxConstraints(minHeight: 44),
+    padding: EdgeInsets.symmetric(horizontal: expanded ? 4 : 18),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.texts.titleSmall!.copyWith(
+          color: isSelected
+              ? context.colors.onInverseSurface
+              : context.colors.onSurfaceVariant,
         ),
       ),
-    );
-  }
+    ),
+  );
 }

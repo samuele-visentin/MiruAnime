@@ -14,6 +14,22 @@ import 'package:miru_anime/widgets/dropdown_alert.dart';
 
 /// What the user can do with an episode.
 extension EpisodeActions on AnimeDetails {
+  /// Whether the user has chosen an app to watch all the episodes. The browser
+  /// is only a way out, when the player of this app isn't enough.
+  static bool get prefersOutside => CustomPlayer.player != Player.browser;
+
+  /// The one of the button for [openElsewhere].
+  static IconData get elsewhereIcon =>
+      prefersOutside ? Icons.smart_display_outlined : Icons.open_in_new_rounded;
+
+  /// Plays [episode] where the user prefers.
+  void open(BuildContext context, AnimeWorldEpisode episode) =>
+      prefersOutside ? playOutside(episode) : play(context, episode);
+
+  /// Plays [episode] where [open] doesn't.
+  void openElsewhere(BuildContext context, AnimeWorldEpisode episode) =>
+      prefersOutside ? play(context, episode) : playOutside(episode);
+
   /// Plays [episode] in the app, or in the external one if the server allows
   /// only that.
   void play(BuildContext context, AnimeWorldEpisode episode) {
@@ -79,15 +95,19 @@ extension EpisodeActions on AnimeDetails {
             message: titleOf(episode),
             options: [
               DialogOption(
-                label: 'Guarda',
+                label: prefersOutside
+                    ? 'Guarda con ${CustomPlayer.player.label}'
+                    : 'Guarda',
                 icon: Icons.play_arrow_rounded,
                 autofocus: true,
-                onTap: () => run(() => play(context, episode)),
+                onTap: () => run(() => open(context, episode)),
               ),
               DialogOption(
-                label: 'Apri con ${CustomPlayer.player.label}',
-                icon: Icons.open_in_new_rounded,
-                onTap: () => run(() => playOutside(episode)),
+                label: prefersOutside
+                    ? 'Guarda in questa app'
+                    : 'Apri con ${CustomPlayer.player.label}',
+                icon: elsewhereIcon,
+                onTap: () => run(() => openElsewhere(context, episode)),
               ),
               DialogOption(
                 label: 'Commenti',

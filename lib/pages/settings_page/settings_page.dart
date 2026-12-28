@@ -53,7 +53,8 @@ class _SettingsPageState extends State<SettingsPage> {
           _Setting(
             title: 'App esterna per i video',
             description:
-                'Si usa quando scegli di non aprire l\'episodio nell\'app.',
+                'Con il browser gli episodi si aprono qui, e lui resta '
+                'un\'alternativa. Con un\'altra app si aprono subito lì.',
             child: SegmentedTabs(
               options: [
                 for (final player in Player.values)

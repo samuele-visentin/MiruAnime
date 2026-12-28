@@ -8,6 +8,7 @@ import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
 import 'package:miru_anime/backend/globals/video_quality.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/pages/video_player/full_screen_rotation.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 
 class AppVideoPlayer extends StatefulWidget {
@@ -41,6 +42,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
 
   late final Future<void> _url;
   late final BetterPlayerController _controller;
+
+  /// Null where turning the device doesn't open the full screen.
+  FullScreenRotation? _rotation;
   final GlobalKey _key = GlobalKey();
 
   /// The last position given to [AppVideoPlayer.onProgress].
@@ -61,7 +65,11 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         autoPlay: true,
         startAt: widget.startAt,
         allowedScreenSleep: false,
-        fullScreenByDefault: !Device.isTv,
+        // Not fullScreenByDefault: it is applied before the player is on the
+        // screen, so the player only believes to be in full screen, and the
+        // first press of the button does nothing.
+        routePageBuilder: (_, _, _, player) =>
+            _FullScreenVideo(onShown: _rotation?.onShown, child: player),
         showPlaceholderUntilPlay: true,
         //placeholderOnTop: true,
         deviceOrientationsAfterFullScreen: Device.orientations,
@@ -105,6 +113,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         ),
       ),
     );
+    if (Device.formFactor?.isPhone ?? false) {
+      _rotation = FullScreenRotation(_controller)..start();
+    }
     _url = _loadVideo();
   }
 
@@ -127,6 +138,10 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         videoFormat: best == null ? null : BetterPlayerVideoFormat.hls,
       ),
     );
+    // The player is built in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _rotation?.onPlayerReady();
+    });
   }
 
   void changeAspectRatio(BetterPlayerEvent event) {
@@ -165,6 +180,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
 
   @override
   void dispose() {
+    _rotation?.dispose();
     //_controller.removeEventsListener(changeAspectRatio); We disposing the controller the next line so the listener should be removed with that function
     _controller.dispose();
     super.dispose();
@@ -228,6 +244,31 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
       ),
     );
   }
+}
+
+/// The page that the player opens in full screen.
+class _FullScreenVideo extends StatefulWidget {
+  final VoidCallback? onShown;
+  final Widget child;
+  const _FullScreenVideo({required this.onShown, required this.child});
+
+  @override
+  State<_FullScreenVideo> createState() => _FullScreenVideoState();
+}
+
+class _FullScreenVideoState extends State<_FullScreenVideo> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onShown?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    resizeToAvoidBottomInset: false,
+    body: Center(child: widget.child),
+  );
 }
 
 class _VideoError extends StatelessWidget {
