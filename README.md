@@ -51,7 +51,7 @@ installed on the computer.
 One command builds the release packages, on macOS, Windows or Linux, and puts them in `dist`:
 
 ```sh
-dart run tool/build.dart android   # an APK for each architecture
+dart run tool/build.dart android   # an APK for each architecture and a universal one
 dart run tool/build.dart ios       # an .ipa, only on a Mac
 ```
 
@@ -65,13 +65,20 @@ No certificate is needed:
 
 - **Android**: the APKs can be installed on phones, tablets and Android TV. They are signed with the
   debug key of the project, which is always the same, so a new build updates the installed one. Many TVs
-  need the `armeabi-v7a` APK. `--unsigned` leaves the signature out.
+  need the `armeabi-v7a` APK; if in doubt, the universal one works on every device. `--unsigned` leaves the signature out.
 - **iOS**: the `.ipa` has no signature. Install it with a tool that signs it with your Apple ID, like
   AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
   your iPhone.
 
-The other options are in `dart run tool/build.dart --help`. The *Build* workflow on GitHub runs the same
-command for both systems: start it from the *Actions* tab and download the packages from the run.
+The other options are in `dart run tool/build.dart --help`.
+
+The *Build* workflow on GitHub runs the same command for both systems, on pull requests and `v*` tags.
+You can also start it from the *Actions* tab. The packages are at the bottom of the page of the run. If
+you build on your computer, you can skip it:
+
+- for one push, write `[skip ci]` in the message of its last commit;
+- for all of them, add a variable named `SKIP_BUILD` with the value `true` in *Settings > Secrets and
+  variables > Actions > Variables*. The builds started by hand still work.
 
 ### How the app looks like:
  

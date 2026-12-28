@@ -42,27 +42,34 @@ void main() {
   });
 
   group('Android arguments', () {
-    test('build a signed APK for each architecture, by default', () {
-      expect(androidBuildArguments(BuildOptions.parse(['android'])), [
+    test('build an APK for each architecture', () {
+      final options = BuildOptions.parse(['android']);
+      expect(androidBuildArguments(options, universal: false), [
         'build',
         'apk',
         '--release',
         '--split-per-abi',
+        '--android-project-arg=force-version-code-ignoring-abi=true',
       ]);
     });
 
-    test('follow the options', () {
-      final options = BuildOptions.parse([
-        'android',
-        '--universal',
-        '--unsigned',
-      ]);
-      expect(androidBuildArguments(options), [
+    test('build the universal APK', () {
+      final options = BuildOptions.parse(['android']);
+      expect(androidBuildArguments(options, universal: true), [
         'build',
         'apk',
         '--release',
-        '--android-project-arg=unsigned=true',
       ]);
+    });
+
+    test('leave the signature out of every APK if asked', () {
+      final options = BuildOptions.parse(['android', '--unsigned']);
+      for (final universal in [false, true]) {
+        expect(
+          androidBuildArguments(options, universal: universal),
+          contains('--android-project-arg=unsigned=true'),
+        );
+      }
     });
   });
 

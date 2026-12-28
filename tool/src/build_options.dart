@@ -16,7 +16,6 @@ const androidAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
 class BuildOptions {
   const BuildOptions({
     this.targets = const {},
-    this.universal = false,
     this.unsigned = false,
     this.runTests = false,
     this.showHelp = false,
@@ -33,7 +32,7 @@ class BuildOptions {
           targets.add(BuildTarget.ios);
         case 'all':
           targets.addAll(BuildTarget.values);
-        case '--universal' || '--unsigned' || '--test' || '--help' || '-h':
+        case '--unsigned' || '--test' || '--help' || '-h':
           flags.add(argument);
         default:
           throw BuildException('Unknown argument "$argument".\n\n$usage');
@@ -41,7 +40,6 @@ class BuildOptions {
     }
     return BuildOptions(
       targets: targets,
-      universal: flags.contains('--universal'),
       unsigned: flags.contains('--unsigned'),
       runTests: flags.contains('--test'),
       showHelp: flags.contains('--help') || flags.contains('-h'),
@@ -55,16 +53,15 @@ Usage: dart run tool/build.dart [android] [ios] [all] [options]
 
 Without a target, it builds all that this computer can build.
 
-  --universal   One APK for every device, in place of one for each architecture.
   --unsigned    Build APKs without a signature, which can't be installed. By default,
                 they have the debug key of the project.
   --test        Run the analyzer and the tests before the build.
   -h, --help    Show this text.
 
-The iOS package needs a Mac with Xcode, and it is never signed.''';
+Android gets an APK for each architecture and a universal one, for every device.
+The iOS package (.ipa) needs a Mac with Xcode, and it is never signed.''';
 
   final Set<BuildTarget> targets;
-  final bool universal;
   final bool unsigned;
   final bool runTests;
   final bool showHelp;
@@ -84,11 +81,20 @@ The iOS package needs a Mac with Xcode, and it is never signed.''';
   }
 }
 
-List<String> androidBuildArguments(BuildOptions options) => [
+/// The arguments that build an APK for each architecture, or the [universal] one.
+List<String> androidBuildArguments(
+  BuildOptions options, {
+  required bool universal,
+}) => [
   'build',
   'apk',
   '--release',
-  if (!options.universal) '--split-per-abi',
+  if (!universal) ...[
+    '--split-per-abi',
+    // Flutter adds a number for the architecture to the version code. With the same code
+    // in every APK, the universal one can replace the others, and the other way round.
+    '--android-project-arg=force-version-code-ignoring-abi=true',
+  ],
   if (options.unsigned) '--android-project-arg=unsigned=true',
 ];
 
