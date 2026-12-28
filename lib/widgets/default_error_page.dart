@@ -1,46 +1,55 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/app_theme/app_colors.dart';
+import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 
+/// Explains to the user why a page can't be shown.
 class DefaultErrorPage extends StatelessWidget {
   final String error;
-  const DefaultErrorPage({super.key, required this.error});
+  final VoidCallback? onRetry;
+  const DefaultErrorPage({super.key, required this.error, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
+    final colors = context.colors;
+    final muted = texts.bodyMedium!.copyWith(color: colors.onSurfaceVariant);
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 15),
+      padding: context.pagePadding,
       children: [
+        Text('Si è verificato un errore', style: texts.titleLarge),
+        const SizedBox(height: 8),
         Text(
-          'Si è verificato un errore.'
-            '\nControlla se il tuo dispositivo è connesso ad internet.',
-          style: Theme.of(context).textTheme.bodySmall!.apply(
-            color: AppColors.teal,
-          ),
+          'Controlla se il tuo dispositivo è connesso a internet.',
+          style: muted,
         ),
-        const Padding(padding: EdgeInsets.symmetric(vertical: 20)),
-        Text(
-          "Se l'app ancora non funziona molto probabilmente ciò "
-              'è dovuto al fatto che la struttura del sito (${AnimeWorldEndPoints.hostname}) è cambiata o il sito stesso non è al momento raggiungibile '
-              '(in questo caso riprova più tardi).',
-          style: Theme.of(context).textTheme.bodySmall!.apply(
-            color: Theme.of(context).colorScheme.onSurface,
+        if (onRetry != null) ...[
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              label: 'Riprova',
+              icon: Icons.refresh_rounded,
+              style: AppButtonStyle.light,
+              autofocus: FormFactor.of(context).isTv,
+              onTap: onRetry,
+            ),
           ),
-        ),
-        const Padding(padding: EdgeInsets.symmetric(vertical: 20)),
+        ],
+        const SizedBox(height: 28),
         Text(
-            'Se puoi, crea un issue su GitHub e manda questo messaggio di errore ' 'così aggiorneremo il codice il prima possibile:',
-          style: Theme.of(context).textTheme.bodySmall!.apply(
-            color: Theme.of(context).colorScheme.onSurface
-          ),
+          'Se continua a non funzionare, il sito '
+          '(${AnimeWorldEndPoints.hostname}) potrebbe non essere raggiungibile '
+          'o essere cambiato. Nel primo caso riprova più tardi, nel secondo '
+          'apri una issue su GitHub con questo messaggio:',
+          style: muted,
         ),
-        const Padding(padding: EdgeInsets.symmetric(vertical: 10)),
-        Text(
+        const SizedBox(height: 12),
+        SelectableText(
           error,
-          style: Theme.of(context).textTheme.bodySmall!.apply(
-            color: AppColors.functionalred
-          ),
-        )
+          style: texts.bodySmall!.copyWith(color: colors.error),
+        ),
       ],
     );
   }

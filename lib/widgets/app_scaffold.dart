@@ -1,101 +1,120 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:miru_anime/app_theme/app_colors.dart';
-import 'package:miru_anime/pages/search_page/search_page.dart';
-import 'package:miru_anime/pages/drawer_page/drawer.dart';
+import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/navigation/side_bar.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 
-class AppScaffold extends StatelessWidget {
-  final Widget child;
-  final String route;
-  final ScrollController? scrollController;
-  final bool paddingTop;
-  const AppScaffold({
+/// A page opened above the main ones.
+class AppPage extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final WidgetBuilder builder;
+  const AppPage({
     super.key,
-    this.paddingTop = true,
-    required this.route,
-    required this.child,
-    this.scrollController,
+    required this.title,
+    this.subtitle,
+    required this.builder,
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: WithSideBar(
+      child: PageLayout(
+        title: title,
+        subtitle: subtitle,
+        showsBack: true,
+        builder: builder,
+      ),
+    ),
+  );
+}
+
+/// A title above the content of a page.
+class PageLayout extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final bool showsBack;
+
+  /// The space of the title isn't in the padding that it sees.
+  final WidgetBuilder builder;
+
+  const PageLayout({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.showsBack = false,
+    required this.builder,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: AppDrawerMenu(
-        route: route,
-        scrollController: scrollController
-      ),
-      body: SafeArea(
-        top: paddingTop,
-        child: Column(
-          children: [
-            Expanded(child: child),
-            const Divider(
-              thickness: 2,
-              color: AppColors.grey,
-              height: 1,
-            ),
-            const _AppBottomBar()
-          ],
+    return Column(
+      children: [
+        Padding(
+          padding: context.pagePadding.copyWith(bottom: 4),
+          child: Row(
+            children: [
+              if (showsBack) const PageBackButton(),
+              Expanded(child: _title(context)),
+              ?trailing,
+            ],
+          ),
         ),
-      ),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: Builder(builder: builder),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _title(BuildContext context) {
+    final texts = context.texts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: showsBack ? texts.headlineSmall : texts.displaySmall,
+          ),
+        ),
+        if (subtitle case final subtitle?)
+          Text(
+            subtitle,
+            style: texts.bodySmall!.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _AppBottomBar extends StatelessWidget {
-  const _AppBottomBar();
+/// Hidden on television, where the remote control already has it.
+class PageBackButton extends StatelessWidget {
+  final AppIconButtonStyle style;
+  const PageBackButton({super.key, this.style = AppIconButtonStyle.surface});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 55,
-      width: double.infinity,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          IconButton(
-            iconSize: 22,
-            onPressed: () => Scaffold.of(context).openDrawer(),
-            icon: FaIcon(FontAwesomeIcons.bars,
-              color: Theme.of(context).colorScheme.secondary),
-            splashRadius: 25,
-          ),
-          GestureDetector(
-            onTap: () => Navigator.of(context).pushNamed(SearchPage.route),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface,
-                borderRadius: const BorderRadius.all(Radius.circular(16))
-              ),
-              height: 45,
-              width: 275,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 15, left: 15),
-                    child: FaIcon(
-                      FontAwesomeIcons.magnifyingGlass,
-                      color: Theme.of(context).colorScheme.secondary,
-                      size: 22,
-                    ),
-                  ),
-                  Text(
-                    'Cerca un titolo...',
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: Theme.of(context).colorScheme.primary
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          )
-        ],
+    if (FormFactor.of(context).isTv) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 14),
+      child: AppIconButton(
+        icon: Icons.arrow_back_ios_new_rounded,
+        label: 'Indietro',
+        style: style,
+        onTap: () => Navigator.of(context).maybePop(),
       ),
     );
   }
 }
-

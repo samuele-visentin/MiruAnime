@@ -1,0 +1,79 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/backend/models/anime.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/anime_card.dart';
+import 'package:miru_anime/widgets/anime_grid.dart';
+import 'package:miru_anime/widgets/anime_row.dart';
+
+import '../support/app.dart';
+
+void main() {
+  const long = 'Un titolo molto lungo che occupa per forza diverse righe';
+
+  Anime anime(String title, String episode) =>
+      Anime(thumbnail: '', title: title, link: '', info: episode);
+
+  final list = [anime(long, '3'), anime('Corto', '1012'), anime('Altro', '-')];
+
+  Future<void> show(WidgetTester tester, Widget child) {
+    setUpApp();
+    tester.useScreen(phone);
+    return tester.pumpWidget(
+      MaterialApp(
+        theme: themeAppPurple,
+        home: Scaffold(body: child),
+      ),
+    );
+  }
+
+  for (final (name, widget) in [
+    (
+      'row',
+      AnimeRow(
+        title: 'Lista',
+        anime: list,
+        episodeOf: (anime) => episodeLabel(anime.info),
+      ),
+    ),
+    (
+      'grid',
+      AnimeGrid(anime: list, episodeOf: (anime) => episodeLabel(anime.info)),
+    ),
+  ]) {
+    testWidgets('in a $name, titles and episodes are aligned', (tester) async {
+      await show(tester, widget);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+      expect(top('Corto'), top(long));
+      expect(top('Altro'), top(long));
+      expect(top('Episodio 1012'), top('Episodio 3'));
+      expect(top('Da iniziare'), top('Episodio 3'));
+      expect(top('Corto'), greaterThan(top('Episodio 1012')));
+    });
+  }
+
+  testWidgets('a long title is never cut', (tester) async {
+    await show(tester, AnimeGrid(anime: list));
+    final title = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(long), matching: find.byType(RichText)),
+    );
+
+    expect(title.didExceedMaxLines, isFalse);
+    expect(title.size.height, greaterThan(17 * 3));
+  });
+
+  testWidgets('an empty row is hidden', (tester) async {
+    await show(tester, const AnimeRow(title: 'Vuota', anime: []));
+
+    expect(find.text('Vuota'), findsNothing);
+  });
+
+  test('the columns depend on the width', () {
+    expect(AnimeGrid.columnsFor(350, FormFactor.phone), 3);
+    expect(AnimeGrid.columnsFor(1012, FormFactor.tablet), 6);
+    expect(AnimeGrid.columnsFor(150, FormFactor.phone), 2);
+  });
+}

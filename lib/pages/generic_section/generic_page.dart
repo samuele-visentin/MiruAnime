@@ -2,23 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/logic/paged_list.dart';
+import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
-import 'package:miru_anime/widgets/gridview_anime.dart';
 import 'package:miru_anime/widgets/paged_list_view.dart';
-import 'package:miru_anime/widgets/shimmer_gridview_anime.dart';
-import 'package:miru_anime/widgets/underline_title_close_button.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 
+/// A list of anime that the site divides in pages.
 class GenericPage extends StatefulWidget {
   final String url;
   final String name;
-  final String route;
 
-  const GenericPage({
-    super.key,
-    required this.url,
-    required this.name,
-    required this.route,
-  });
+  const GenericPage({super.key, required this.url, required this.name});
 
   @override
   State<GenericPage> createState() => _GenericPageState();
@@ -47,20 +41,13 @@ class _GenericPageState extends State<GenericPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppScaffold(
-      route: widget.route,
-      scrollController: _controller,
-      child: PagedListView(
-        list: _anime,
-        controller: _controller,
-        loading: const ShimmerGridAnime(),
-        header: (page) => UnderlineTitleWithCloseButton(
-          text: '${widget.name}  •  Page: $page',
-        ),
-        builder: (anime) =>
-            GridViewAnime(animeList: anime, controller: _controller),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppPage(
+    title: widget.name,
+    builder: (context) => PagedListView(
+      list: _anime,
+      controller: _controller,
+      loading: const AnimeGridSkeleton(),
+      builder: (anime) => AnimeGrid(anime: anime, controller: _controller),
+    ),
+  );
 }

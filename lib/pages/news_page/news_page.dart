@@ -1,21 +1,20 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
+import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/news.dart';
+import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/paged_list.dart';
-import 'package:miru_anime/utils/transition.dart';
+import 'package:miru_anime/utils/navigation.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
+import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
-import 'package:miru_anime/widgets/gallery/thumbnail_anime.dart';
 import 'package:miru_anime/widgets/paged_list_view.dart';
-import 'package:miru_anime/widgets/shimmer_box.dart';
-import 'package:miru_anime/widgets/underline_title_close_button.dart';
+import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-
 class NewsPage extends StatefulWidget {
-  static const route = '/news';
   const NewsPage({super.key});
 
   @override
@@ -45,133 +44,84 @@ class _NewsPageState extends State<NewsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppScaffold(
-      route: NewsPage.route,
-      scrollController: _controller,
-      child: PagedListView(
-        list: _news,
-        controller: _controller,
-        loading: const _ShimmerNewsPage(),
-        header: (page) => UnderlineTitleWithCloseButton(
-          text: 'News  •  Page: $page',
-          indent: 10,
-          endIndent: 10,
-        ),
-        builder: _newsList,
-      ),
-    );
-  }
-
-  Widget _newsList(List<News> news) {
-    return CupertinoScrollbar(
+  Widget build(BuildContext context) => AppPage(
+    title: 'News',
+    builder: (context) => PagedListView(
+      list: _news,
       controller: _controller,
-      child: ListView.builder(
+      loading: const ListSkeleton(itemHeight: 150),
+      builder: (news) => ListView.separated(
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+        padding: context.pagePadding,
         itemCount: news.length,
-        itemBuilder: (_, index){
-          final element = news[index];
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical:12),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => launchUrl(Uri.parse(element.url)),
-              onLongPress: () => Navigator.of(context).push(PageRouteBuilder(
-                  pageBuilder: (_,_,_) => ViewImage(url: element.img),
-                  transitionsBuilder: transitionBuilder
-              )),
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                height: 170,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(context).colorScheme.onSurface),
-                  borderRadius: BorderRadius.circular(9)
-                ),
-                child: Row(
-                  children: [
-                    ThumbnailAnime(
-                      image: element.img,
-                      width: 156.5,
-                      height: 170,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 5, right: 5, bottom: 4),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                const Padding(padding: EdgeInsets.symmetric(vertical: 5),),
-                                Text(
-                                  element.title,
-                                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                    color: Theme.of(context).colorScheme.secondary
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 4,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text(
-                                  element.body,
-                                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                    letterSpacing: 0.15
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 4,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                            Positioned(
-                              right: 1,
-                              top: 1,
-                              child: Padding(
-                                padding: const EdgeInsets.all(2.0),
-                                child: Text(
-                                  element.time,
-                                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                    fontSize: 10
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, index) => _NewsCard(
+          news[index],
+          autofocus: index == 0 && FormFactor.of(context).isTv,
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _ShimmerNewsPage extends StatelessWidget {
-  const _ShimmerNewsPage();
+class _NewsCard extends StatelessWidget {
+  static const _radius = 16.0;
+
+  final News news;
+  final bool autofocus;
+  const _NewsCard(this.news, {required this.autofocus});
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-      children: [
-        ShimmerBox(height: 170, width: MediaQuery.of(context).size.width *0.9),
-        ShimmerBox(height: 170, width: MediaQuery.of(context).size.width *0.9),
-        ShimmerBox(height: 170, width: MediaQuery.of(context).size.width *0.9),
-        ShimmerBox(height: 170, width: MediaQuery.of(context).size.width *0.9),
-      ],
+    final colors = context.colors;
+    final texts = context.texts;
+    return Pressable.outlined(
+      onTap: () => launchUrl(Uri.parse(news.url)),
+      onLongPress: () => openPage(context, ViewImage(url: news.img)),
+      autofocus: autofocus,
+      radius: _radius,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(_radius),
+          border: Border.all(color: colors.outline),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 14,
+          children: [
+            CoverImage(url: news.img, width: 110, height: 130, radius: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Text(
+                    news.time,
+                    style: texts.labelMedium!.copyWith(color: colors.secondary),
+                  ),
+                  Text(
+                    news.title,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: texts.titleMedium,
+                  ),
+                  Text(
+                    news.body,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: texts.bodySmall!.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
-

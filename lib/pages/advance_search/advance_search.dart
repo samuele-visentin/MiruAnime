@@ -1,19 +1,16 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:miru_anime/app_theme/app_colors.dart';
+import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/sites/animeworld/endpoints.dart';
 import 'package:miru_anime/backend/sites/animeworld/search_filter.dart';
+import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/generic_section/generic_page.dart';
-import 'package:miru_anime/utils/transition.dart';
+import 'package:miru_anime/utils/navigation.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
-import 'package:miru_anime/widgets/rounded_label.dart';
-import 'package:miru_anime/widgets/underline_title_close_button.dart';
 import 'package:miru_anime/widgets/dropdown_alert.dart';
+import 'package:miru_anime/widgets/pressable.dart';
 
 class AdvanceSearch extends StatefulWidget {
-  static const route = '/advanceSearch';
   const AdvanceSearch({super.key});
 
   @override
@@ -21,150 +18,130 @@ class AdvanceSearch extends StatefulWidget {
 }
 
 class _AdvanceSearchState extends State<AdvanceSearch> {
-
   /// Kept while the app is open, so that the last search can be refined.
   static final _filters = AnimeWorldFilters();
 
-  void _resetFilters() => setState(_filters.reset);
+  void _search() => openPage(
+    context,
+    GenericPage(
+      url: '${AnimeWorldEndPoints.advanceSearch}${_filters.query}&page=',
+      name: 'Ricerca avanzata',
+    ),
+  );
+
+  void _choose(SearchFilter filter) => showDialog<void>(
+    context: context,
+    builder: (_) => DropdownAlert(
+      label: filter.label,
+      options: filter.options,
+      labelOf: (option) => option.label,
+      selected: filter.selected.toSet(),
+      singleChoice: filter.singleChoice,
+      onChanged: (selected) => setState(() => filter.select(selected)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      route: AdvanceSearch.route,
-      child: Column(
+    return AppPage(
+      title: 'Ricerca avanzata',
+      builder: (context) => Column(
         children: [
-          const UnderlineTitleWithCloseButton(text: 'Ricerca avanzata'),
           Expanded(
-            child: CupertinoScrollbar(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 30),
-                children: [
-                  const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10,),),
-                  for (final filter in _filters.all) _filterButton(filter),
-                  _resetButton(),
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 5)),
-                  _searchBar(),
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 5)),
-                ],
-              ),
+            child: ListView(
+              padding: context.pagePadding,
+              children: [
+                for (final (index, filter) in _filters.all.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _FilterButton(
+                      filter,
+                      autofocus: index == 0 && FormFactor.of(context).isTv,
+                      onTap: () => _choose(filter),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: context.pagePadding.copyWith(top: 10),
+            child: Row(
+              spacing: 12,
+              children: [
+                AppButton(
+                  label: 'Azzera',
+                  icon: Icons.restart_alt_rounded,
+                  onTap: () => setState(_filters.reset),
+                ),
+                Expanded(
+                  child: AppButton(
+                    label: 'Cerca',
+                    icon: Icons.search_rounded,
+                    style: AppButtonStyle.primary,
+                    onTap: _search,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
-      )
+      ),
     );
   }
+}
 
-  Widget _searchBar() {
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          PageRouteBuilder(
-            pageBuilder: (_,_,_) => GenericPage(
-              url: '${AnimeWorldEndPoints.advanceSearch}${_filters.query}&page=',
-              name: 'Ricerca avanzata',
-              route: ''
+/// The name of a filter, and what is selected.
+class _FilterButton extends StatelessWidget {
+  static const _radius = 14.0;
+
+  final SearchFilter filter;
+  final VoidCallback onTap;
+  final bool autofocus;
+  const _FilterButton(
+    this.filter, {
+    required this.onTap,
+    required this.autofocus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final selected = filter.selected.map((option) => option.label);
+    return Pressable.outlined(
+      onTap: onTap,
+      autofocus: autofocus,
+      radius: _radius,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(_radius),
+          border: Border.all(color: colors.outline),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            Text(filter.label, style: texts.titleMedium),
+            Expanded(
+              child: Text(
+                selected.isEmpty ? 'Tutti' : selected.join(', '),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: texts.bodyMedium!.copyWith(
+                  color: selected.isEmpty
+                      ? colors.onSurfaceVariant
+                      : colors.secondary,
+                ),
+              ),
             ),
-            transitionsBuilder: transitionBuilder
-          )
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8.0),
-        child: Container(
-          height: 50,
-          //margin: const EdgeInsets.only(bottom: 30),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: <Widget>[
-              const Padding(
-                padding: EdgeInsets.only(left: 20),
-                child: FaIcon(FontAwesomeIcons.magnifyingGlassPlus,
-                    size: 16, color: Colors.black),
-              ),
-              Expanded(
-                child: Container(
-                  alignment: Alignment.center,
-                  margin: const EdgeInsets.only(right: 35),
-                  child: const Text(
-                    'Ricerca avanzata',
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: TextStyle(color: Colors.black, fontSize: 18, fontFamily: 'Montserrat'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-
-  Widget _filterButton(SearchFilter filter) {
-    return GestureDetector(
-      onTap: () => showDialog(
-        context: context,
-        builder: (_) => DropdownAlert(
-          label: filter.label,
-          options: filter.options,
-          labelOf: (option) => option.label,
-          selected: filter.selected.toSet(),
-          singleChoice: filter.singleChoice,
-          onChanged: filter.select,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: RoundedLabel(name: filter.label),
-      ),
-    );
-  }
-
-  Widget _resetButton() {
-    return GestureDetector(
-      onTap: () {
-        _resetFilters();
-        // TODO: Implementare una logica di undo
-        Fluttertoast.showToast(
-          msg: 'Filtri cancellati',
-          toastLength: Toast.LENGTH_LONG
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8.0),
-        child: Container(
-          height: 50,
-          //margin: const EdgeInsets.only(bottom: 30),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: <Widget>[
-              const Padding(
-                padding: EdgeInsets.only(left: 20),
-                child: FaIcon(FontAwesomeIcons.replyAll,
-                    size: 16, color: Colors.black),
-              ),
-              Expanded(
-                child: Container(
-                  alignment: Alignment.center,
-                  margin: const EdgeInsets.only(right: 35),
-                  child: const Text(
-                    'Resetta filtri',
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: TextStyle(color: Colors.black, fontSize: 18, fontFamily: 'Montserrat'),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: colors.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );

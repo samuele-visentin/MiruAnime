@@ -1,157 +1,316 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
-import 'package:miru_anime/backend/database/store.dart';
-import 'package:miru_anime/backend/globals/http_client.dart';
-import 'package:miru_anime/backend/sites/animeworld/client.dart';
-import 'package:miru_anime/main.dart';
+import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/fake_http.dart';
+import '../support/app.dart';
 import '../support/objectbox.dart';
-import '../support/site_pages.dart';
 
-/// Opens the pages of the app as the user does, with a fake site.
+/// Uses the app as the user does, with a fake site.
 void main() {
   if (objectBoxMissing != null) {
     test('pages', () {}, skip: objectBoxMissing);
     return;
   }
 
-  late bool offline;
+  setUp(setUpApp);
 
-  setUpAll(() {
-    sharedDio.httpClientAdapter = FakeHttp((_) => json('{"tag_name": "v1.0"}'));
-  });
+  Finder tab(IconData icon) => find.byIcon(icon).last;
+  Future<void> openExplore(WidgetTester tester) =>
+      tester.tapAndSettle(tab(Icons.search_rounded));
+  void goBack(WidgetTester tester) =>
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
 
-  setUp(() {
-    offline = false;
-    ObjectBox.store = openTestStore();
-    SharedPreferences.setMockInitialValues({});
-    CachedNetworkImageProvider.defaultCacheManager = _NoImages();
-    AnimeWorldClient.shared = AnimeWorldClient(
-      dio: FakeHttp((request) {
-        if (offline) throw Exception('offline');
-        return page(switch (request.uri.path) {
-          '/' => homePage(),
-          '/search' => listPage([request.uri.queryParameters['keyword']!]),
-          '/news' =>
-            '<div class="post-list"><div class="item row">'
-                '<div class="title">Notizia</div></div></div>',
-          '/upcoming/' =>
-            '<div class="horiznav_nav"><ul><li><a href="/upcoming/w">'
-                'Inverno 2027</a></li></ul></div>',
-          final path when path.startsWith('/play') => animePage(),
-          _ => listPage(['Primo', 'Secondo']),
-        });
-      }).createDio(),
-    );
-  });
+  group('home', () {
+    testWidgets('shows its sections', (tester) async {
+      await tester.openApp();
 
-  /// Lets the requests and the isolates finish.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      expect(find.text('Raccomandati'), findsOneWidget);
+      expect(find.text('Top anime'), findsOneWidget);
+      expect(find.text('Continua a guardare'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Inverno 2027'),
+        300,
+        scrollable: find.byType(Scrollable).first,
       );
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-  }
-
-  Future<void> openApp(WidgetTester tester) async {
-    tester.view
-      ..physicalSize = const Size(1170, 2532)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => AppTheme(TypeTheme.purple),
-        child: const MiruAnimeApp(),
-      ),
-    );
-    await settle(tester);
-  }
-
-  Future<void> open(WidgetTester tester, String route) async {
-    await openApp(tester);
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route);
-    await settle(tester);
-  }
-
-  testWidgets('home shows its sections', (tester) async {
-    await openApp(tester);
-
-    expect(find.text('Top Anime'), findsOneWidget);
-    expect(find.text('Raccomandati'), findsOneWidget);
-    expect(find.text('Inverno 2027'), findsOneWidget);
-    expect(find.text('Continua a guardare'), findsNothing);
-  });
-
-  testWidgets('home explains an error', (tester) async {
-    offline = true;
-    await openApp(tester);
-
-    expect(find.byType(DefaultErrorPage), findsOneWidget);
-  });
-
-  for (final (route, content) in [
-    ('/lastepisode', 'Primo'),
-    ('/music', 'Secondo'),
-    ('/genres', 'Arti Marziali'),
-    ('/categories', 'OVA'),
-    ('/advanceSearch', 'Sottotitoli'),
-    ('/news', 'Notizia'),
-    ('/upcoming', 'Inverno 2027'),
-    ('/userlist', 'In corso'),
-    ('/setting_page', 'Dark Theme'),
-  ]) {
-    testWidgets('$route opens', (tester) async {
-      await open(tester, route);
-
-      expect(find.text(content), findsWidgets);
     });
-  }
 
-  testWidgets('search shows the results', (tester) async {
-    await open(tester, '/search');
-    await tester.enterText(find.byType(TextField), 'Naruto');
-    await settle(tester);
+    testWidgets('shows another ranking', (tester) async {
+      await tester.openApp();
+      expect(find.text('day-1'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Mese'));
 
-    expect(
-      find.descendant(of: find.byType(GridView), matching: find.text('Naruto')),
-      findsOneWidget,
-    );
+      expect(find.text('day-1'), findsNothing);
+      expect(find.text('month-1'), findsOneWidget);
+    });
+
+    testWidgets('explains an error, that can be retried', (tester) async {
+      var offline = true;
+      setUpApp(
+        (uri) => offline ? throw Exception('offline') : defaultSite(uri),
+      );
+      await tester.openApp();
+      expect(find.byType(DefaultErrorPage), findsOneWidget);
+
+      offline = false;
+      await tester.tapAndSettle(find.text('Riprova'));
+      expect(find.byType(DefaultErrorPage), findsNothing);
+      expect(find.text('Raccomandati'), findsOneWidget);
+    });
   });
 
-  testWidgets('an anime added to the list is shown in the home', (
+  group('explore', () {
+    for (final (button, content) in [
+      ('Ultimi episodi', 'Primo'),
+      ('Nuove aggiunte', 'Secondo'),
+      ('In corso', 'Primo'),
+      ('Prossime uscite', 'Inverno 2027'),
+      ('News', 'Notizia'),
+      ('Music', 'Primo'),
+      ('Arti Marziali', 'Primo'),
+    ]) {
+      testWidgets('opens $button', (tester) async {
+        await tester.openApp();
+        await openExplore(tester);
+        await tester.tapAndSettle(find.text(button).last);
+
+        expect(find.text(content), findsWidgets);
+      });
+    }
+
+    testWidgets('opens a random anime', (tester) async {
+      await tester.openApp();
+      await openExplore(tester);
+      await tester.tapAndSettle(find.text('Casuale'));
+
+      expect(find.text('Titolo'), findsOneWidget);
+    });
+
+    testWidgets('searches a title, and goes back when it is cleared', (
+      tester,
+    ) async {
+      await tester.openApp();
+      await openExplore(tester);
+      await tester.enterText(find.byType(TextField), 'Naruto');
+      await tester.settle();
+      expect(
+        find.descendant(
+          of: find.byType(AnimeGrid),
+          matching: find.text('Naruto'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tapAndSettle(find.byTooltip('Cancella'));
+      expect(find.byType(AnimeGrid), findsNothing);
+      expect(find.text('Categorie'), findsOneWidget);
+    });
+
+    testWidgets('the advanced search remembers and clears the filters', (
+      tester,
+    ) async {
+      await tester.openApp();
+      await openExplore(tester);
+      await tester.tapAndSettle(find.byIcon(Icons.filter_alt_outlined));
+      await tester.tapAndSettle(find.text('Stato'));
+      await tester.tapAndSettle(find.text('Finiti'));
+      await tester.tapAndSettle(find.text('Chiudi'));
+      expect(find.text('Finiti'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('Azzera'));
+      expect(find.text('Finiti'), findsNothing);
+      await tester.tapAndSettle(find.text('Cerca'));
+      expect(find.text('Primo'), findsOneWidget);
+    });
+  });
+
+  group('anime', () {
+    testWidgets('added to the list is shown in the home', (tester) async {
+      await tester.openApp();
+      await tester.tapAndSettle(find.text('day-1'));
+      expect(find.text('Titolo'), findsOneWidget);
+      expect(find.text('Guarda episodio 1'), findsOneWidget);
+      expect(find.text('Episodio 12'), findsOneWidget);
+
+      await tester.tapAndSettle(find.byIcon(Icons.bookmark_border_rounded));
+      goBack(tester);
+      await tester.settle();
+      await tester.drag(find.text('Top anime'), const Offset(0, 1000));
+      await tester.settle();
+      expect(find.text('Continua a guardare'), findsOneWidget);
+      expect(find.text('Da iniziare'), findsOneWidget);
+
+      await tester.tapAndSettle(tab(Icons.bookmark_border_rounded));
+      expect(find.text('Titolo'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Finiti'));
+      expect(find.text('Titolo'), findsNothing);
+    });
+
+    testWidgets('shows its details and the similar ones', (tester) async {
+      await tester.openApp();
+      await tester.tapAndSettle(find.text('day-1'));
+      await tester.tapAndSettle(find.text('Dettagli'));
+      expect(find.text('Una lunga storia'), findsOneWidget);
+      expect(find.text('24 min/ep'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('Simili'));
+      expect(find.text('simile'), findsOneWidget);
+      expect(find.text('correlato'), findsOneWidget);
+    });
+
+    testWidgets('changes server', (tester) async {
+      await tester.openApp();
+      await tester.tapAndSettle(find.text('day-1'));
+      await tester.tapAndSettle(find.textContaining('Server: '));
+      await tester.tapAndSettle(find.text('Streamtape'));
+      await tester.tapAndSettle(find.text('Chiudi'));
+
+      expect(find.text('Server: Streamtape'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the theme changes from the options', (tester) async {
+    await tester.openApp();
+    await tester.tapAndSettle(tab(Icons.tune_rounded));
+    await tester.tapAndSettle(find.text('Nero AMOLED'));
+
+    final context = tester.element(find.text('Nero AMOLED'));
+    expect(context.read<AppTheme>().type, TypeTheme.amoled);
+    expect(context.colors.surface, Colors.black);
+  });
+
+  testWidgets('going back from another tab returns to the home', (
     tester,
   ) async {
-    await openApp(tester);
-    await tester.tap(find.text('day-1'));
-    await settle(tester);
-    expect(find.text('Titolo'), findsOneWidget);
-    expect(find.text('Episodio: 12'), findsOneWidget);
+    await tester.openApp();
+    await tester.tapAndSettle(tab(Icons.tune_rounded));
+    expect(find.text('Tema').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.settle();
 
-    final addButton = find.byType(IconButton).first;
-    await tester.tap(addButton);
-    await settle(tester);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await settle(tester);
-    expect(find.text('Continua a guardare'), findsOneWidget);
+    expect(find.text('Tema').hitTestable(), findsNothing);
+    expect(find.text('Raccomandati').hitTestable(), findsOneWidget);
   });
-}
 
-/// Images can't be downloaded in the tests.
-class _NoImages extends Fake implements BaseCacheManager {
-  @override
-  Stream<FileResponse> getFileStream(
-    String url, {
-    String? key,
-    Map<String, String>? headers,
-    bool? withProgress,
-  }) => Stream.error(Exception('No images'));
+  testWidgets('on a tablet the bar is at the side, also inside an anime', (
+    tester,
+  ) async {
+    await tester.openApp(tablet);
+    await tester.tapAndSettle(find.text('day-1'));
+    expect(find.text('Guarda episodio 1'), findsOneWidget);
+    expect(find.text('Episodio 1'), findsOneWidget);
+
+    await tester.tapAndSettle(find.text('Opzioni').last);
+    expect(find.text('Guarda episodio 1'), findsNothing);
+    expect(find.text('Tema').hitTestable(), findsOneWidget);
+  });
+
+  group('with a remote control', () {
+    /// The text of the element with the focus.
+    String focusedText(WidgetTester tester) {
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      return tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byElementPredicate((element) => element == focused),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data)
+          .join(' ');
+    }
+
+    Future<void> press(
+      WidgetTester tester,
+      List<LogicalKeyboardKey> keys,
+    ) async {
+      for (final key in keys) {
+        await tester.pressKey(key);
+      }
+    }
+
+    const up = LogicalKeyboardKey.arrowUp;
+    const down = LogicalKeyboardKey.arrowDown;
+    const left = LogicalKeyboardKey.arrowLeft;
+    const right = LogicalKeyboardKey.arrowRight;
+    const ok = LogicalKeyboardKey.select;
+
+    testWidgets('the home follows the focused anime', (tester) async {
+      await tester.openApp(television);
+      expect(focusedText(tester), 'slide');
+
+      await press(tester, [down]);
+      expect(focusedText(tester), '1 day-1');
+      // On its card, and at the top of the page.
+      expect(find.text('day-1'), findsNWidgets(2));
+
+      await press(tester, [right]);
+      expect(focusedText(tester), '2 day-2');
+      await press(tester, [up]);
+      expect(focusedText(tester), 'slide');
+    });
+
+    testWidgets('the bar opens on the current page, and closes going back', (
+      tester,
+    ) async {
+      await tester.openApp(television);
+      await press(tester, [down]);
+      expect(find.text('Opzioni'), findsNothing);
+
+      await press(tester, [left]);
+      expect(focusedText(tester), 'Home');
+      expect(find.text('Opzioni'), findsOneWidget);
+
+      await press(tester, [up]);
+      expect(focusedText(tester), 'Home');
+      await press(tester, [right]);
+      expect(focusedText(tester), '1 day-1');
+      expect(find.text('Opzioni'), findsNothing);
+    });
+
+    testWidgets('the bar changes page', (tester) async {
+      await tester.openApp(television);
+      await press(tester, [left, down, down, down, ok]);
+      expect(find.text('Tema'), findsOneWidget);
+
+      await press(tester, [right]);
+      expect(focusedText(tester), isNot('Opzioni'));
+    });
+
+    testWidgets('an anime opens on its main button, with all the actions', (
+      tester,
+    ) async {
+      await tester.openApp(television);
+      await press(tester, [ok]);
+      expect(focusedText(tester), 'Guarda episodio 1');
+
+      await press(tester, [down, down]);
+      expect(focusedText(tester), startsWith('Episodio'));
+      await tester.sendKeyDownEvent(ok);
+      await tester.sendKeyRepeatEvent(ok);
+      await tester.sendKeyUpEvent(ok);
+      await tester.settle();
+      expect(find.text('Commenti'), findsOneWidget);
+      expect(find.textContaining('Apri con'), findsOneWidget);
+      expect(focusedText(tester), 'Guarda');
+    });
+
+    testWidgets('the search field can be passed over', (tester) async {
+      await tester.openApp(television);
+      await press(tester, [left, down, ok, right, up, up, up]);
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      while (!focusedText(tester).contains('Cerca un titolo')) {
+        await press(tester, [left]);
+      }
+      await press(tester, [ok]);
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await press(tester, [down]);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+  });
 }

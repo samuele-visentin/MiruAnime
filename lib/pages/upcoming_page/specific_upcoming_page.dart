@@ -1,110 +1,73 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/upcoming_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
-import 'package:miru_anime/widgets/default_error_page.dart';
-import 'package:miru_anime/widgets/shimmer_gridview_anime.dart';
+import 'package:miru_anime/widgets/future_content.dart';
+import 'package:miru_anime/widgets/segmented_tabs.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 
-import '../../widgets/gridview_anime.dart';
-import '../../widgets/title_close_button.dart';
+enum _Type {
+  tv('Anime'),
+  ova('OVA'),
+  ona('ONA'),
+  special('Special'),
+  movie('Movie');
 
+  final String label;
+  const _Type(this.label);
+
+  List<Anime> of(UpComingAnime anime) => switch (this) {
+    tv => anime.tv,
+    ova => anime.ova,
+    ona => anime.ona,
+    special => anime.special,
+    movie => anime.movie,
+  };
+}
+
+/// The anime announced for a season.
 class SpecificUpcomingPage extends StatefulWidget {
   final String name;
   final String url;
-  const SpecificUpcomingPage({super.key, required this.name, required this.url});
+  const SpecificUpcomingPage({
+    super.key,
+    required this.name,
+    required this.url,
+  });
 
   @override
   State<SpecificUpcomingPage> createState() => _SpecificUpcomingPageState();
 }
 
 class _SpecificUpcomingPageState extends State<SpecificUpcomingPage> {
-
-  late Future<UpComingAnime> future;
-  int currentPage = 0;
+  var _type = _Type.tv;
 
   @override
-  void initState() {
-    super.initState();
-    future = AnimeWorldScraper().getUpcomingAnime(widget.url);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppScaffold(
-      route: '', 
-      child: Column(
-        children: [
-          const Padding(padding: EdgeInsets.symmetric(vertical: 4)),
-          TitleWithCloseButton(text: widget.name),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 4)),
-          Expanded(
-            child: DefaultTabController(
-              length: 5,
-              child: Column(
-                children: [
-                  TabBar(
-                    isScrollable: true,
-                    tabs: const [
-                      Tab(text: 'Anime'),
-                      Tab(text: 'OVA'),
-                      Tab(text: 'ONA'),
-                      Tab(text: 'Special'),
-                      Tab(text: 'Movie'),
-                    ],
-                    indicatorColor: Theme.of(context).colorScheme.onPrimary,
-                    labelColor: Theme.of(context).colorScheme.onSurface,
-                    labelStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      fontWeight: FontWeight.w700
-                    ),
-                    unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                  ),
-                  Expanded(
-                    child: FutureBuilder<UpComingAnime>(
-                      future: future,
-                      builder: (_, snap){
-                        switch(snap.connectionState){
-                          case ConnectionState.done:
-                            return snap.hasError ? DefaultErrorPage(error: snap.error.toString()) :
-                              _successfulPage(snap.data!);
-                          default:
-                            return const ShimmerGridAnime();
-                        }
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        ],
-      )
-    );
-  }
-
-  Widget _successfulPage(UpComingAnime data) {
-    return TabBarView(
+  Widget build(BuildContext context) => AppPage(
+    title: widget.name,
+    builder: (context) => Column(
       children: [
-        GridViewAnime(
-          animeList: data.tv,
-          key: const PageStorageKey('gridTV'),
+        Padding(
+          padding: context.sidePadding.copyWith(top: 8),
+          child: SegmentedTabs(
+            options: _Type.values,
+            labelOf: (type) => type.label,
+            selected: _type,
+            onSelected: (type) => setState(() => _type = type),
+          ),
         ),
-        GridViewAnime(
-          animeList: data.ova,
-          key: const PageStorageKey('gridOVA'),
-        ),
-        GridViewAnime(
-          animeList: data.ona,
-          key: const PageStorageKey('gridONA'),
-        ),
-        GridViewAnime(
-          animeList: data.special,
-          key: const PageStorageKey('gridSPECIAL'),
-        ),
-        GridViewAnime(
-          animeList: data.movie,
-          key: const PageStorageKey('gridMOVIE'),
+        Expanded(
+          child: FutureContent(
+            load: () => AnimeWorldScraper().getUpcomingAnime(widget.url),
+            loading: const AnimeGridSkeleton(),
+            builder: (anime) =>
+                AnimeGrid(key: PageStorageKey(_type), anime: _type.of(anime)),
+          ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

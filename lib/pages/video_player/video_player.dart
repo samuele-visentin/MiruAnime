@@ -1,22 +1,23 @@
 import 'package:better_player_plus/better_player_plus.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:miru_anime/app_theme/app_colors.dart';
+import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
-import 'package:miru_anime/widgets/title_close_button.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/app_scaffold.dart';
 
 class AppVideoPlayer extends StatefulWidget {
-  static const route = '/videoplayer';
   final AnimeWorldEpisode episode;
   final ServerName nameServer;
   final String animeName;
-  const AppVideoPlayer({super.key,
+  const AppVideoPlayer({
+    super.key,
     required this.episode,
     required this.nameServer,
-    required this.animeName
+    required this.animeName,
   });
 
   @override
@@ -24,10 +25,10 @@ class AppVideoPlayer extends StatefulWidget {
 }
 
 class _AppVideoPlayerState extends State<AppVideoPlayer> {
-
   AnimeWorldEpisode get _episode => widget.episode;
   ServerName get _name => widget.nameServer;
-  String get _animeName => widget.animeName;
+  static const _seekStep = Duration(seconds: 10);
+
   late final Future<void> _url;
   late final BetterPlayerController _controller;
   final GlobalKey _key = GlobalKey();
@@ -40,29 +41,33 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
         fit: BoxFit.contain,
         autoPlay: true,
         allowedScreenSleep: false,
-        fullScreenByDefault: true,
+        fullScreenByDefault: !Device.isTv,
         showPlaceholderUntilPlay: true,
         //placeholderOnTop: true,
-        deviceOrientationsAfterFullScreen: [DeviceOrientation.portraitUp],
-        aspectRatio: 16/9,
+        deviceOrientationsAfterFullScreen: Device.orientations,
+        aspectRatio: 16 / 9,
         autoDispose: true,
-        errorBuilder: (_, errorMessage) =>
-            _errorWidget(errorMessage.toString()),
+        errorBuilder: (_, errorMessage) => _VideoError(
+          [
+            errorMessage,
+            _controller.betterPlayerDataSource?.url,
+          ].nonNulls.join('\n\n'),
+        ),
         controlsConfiguration: BetterPlayerControlsConfiguration(
           enableAudioTracks: false,
           enablePip: false,
           enableSubtitles: false,
           controlBarColor: Colors.black.withValues(alpha: 0.55),
-          progressBarBufferedColor: AppColors.functionalDarkGrey,
+          progressBarBufferedColor: PurpleColors.border,
           controlsHideTime: const Duration(milliseconds: 10),
           enableQualities: true,
-          loadingColor: AppColors.purple,
-          progressBarPlayedColor: AppColors.purple,
-          progressBarHandleColor: AppColors.purple,
-          overflowMenuIconsColor: AppColors.purple,
-          overflowModalColor: AppColors.white,
+          loadingColor: PurpleColors.accent,
+          progressBarPlayedColor: PurpleColors.accent,
+          progressBarHandleColor: PurpleColors.accent,
+          overflowMenuIconsColor: PurpleColors.accent,
+          overflowModalColor: Colors.white,
           overflowModalTextColor: Colors.black,
-          iconsColor: AppColors.white,
+          iconsColor: Colors.white,
         ),
       ),
     );
@@ -95,96 +100,91 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
     super.dispose();
   }
 
+  /// The remote control has no pointer to press the controls on the screen.
+  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
+    if (!Device.isTv || event is KeyUpEvent) return KeyEventResult.ignored;
+    final position = _controller.videoPlayerController?.value.position;
+    if (position == null) return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.select ||
+          LogicalKeyboardKey.enter ||
+          LogicalKeyboardKey.mediaPlayPause:
+        if (event is KeyRepeatEvent) return KeyEventResult.handled;
+        (_controller.isPlaying() ?? false)
+            ? _controller.pause()
+            : _controller.play();
+      case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.mediaRewind:
+        _controller.seekTo(
+          position > _seekStep ? position - _seekStep : Duration.zero,
+        );
+      case LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.mediaFastForward:
+        _controller.seekTo(position + _seekStep);
+      default:
+        return KeyEventResult.ignored;
+    }
+    _controller.setControlsVisibility(isVisible: true);
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final content = FutureBuilder<void>(
+      future: _url,
+      builder: (_, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return snapshot.hasError
+            ? _VideoError('${snapshot.error}')
+            : Align(
+                alignment: Device.isTv ? Alignment.center : Alignment.topCenter,
+                child: BetterPlayer(controller: _controller, key: _key),
+              );
+      },
+    );
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Padding(padding: EdgeInsets.symmetric(vertical: 10)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: TitleWithCloseButton(
-                text:  '$_animeName - Episodio: ${_episode.title}',
-              )
-            ),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 20)),
-            Expanded(
-              child: FutureBuilder<void>(
-                future: _url,
-                builder: (_, snap) {
-                  switch (snap.connectionState) {
-                     case ConnectionState.done:
-                      if(snap.hasError){
-                        return _errorWidget(snap.error.toString());
-                      }
-                      return Column(
-                        children: [
-                          BetterPlayer(controller: _controller, key: _key),
-                        ],
-                      );
-                    default:
-                      return _loading();
-                  }
-                },
+      body: Focus(
+        autofocus: Device.isTv,
+        onKeyEvent: _onKeyEvent,
+        // On television the video fills the screen without opening another page.
+        child: Device.isTv
+            ? content
+            : PageLayout(
+                title: widget.animeName,
+                subtitle: 'Episodio ${_episode.title}',
+                showsBack: true,
+                builder: (context) => content,
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
+}
 
-  Widget _loading() {
-    return const Column(
+class _VideoError extends StatelessWidget {
+  final String error;
+  const _VideoError(this.error);
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    return ListView(
+      padding: context.pagePadding,
       children: [
-        Padding(
-          padding: EdgeInsets.only(top: 100),
-          child: SizedBox(
-            width: 30,
-            height: 30,
-            child: CircularProgressIndicator(
-              color: AppColors.purple,
-            ),
+        Text('Il video non si apre', style: texts.titleLarge),
+        const SizedBox(height: 8),
+        Text(
+          'Prova con un altro server. Se il problema continua, apri una issue '
+          'su GitHub con questo messaggio:',
+          style: texts.bodyMedium!.copyWith(
+            color: context.colors.onSurfaceVariant,
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _errorWidget(String error){
-    return Container(
-      height: 400,
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-      color: AppColors.background,
-      child: CupertinoScrollbar(
-        thumbVisibility: true,
-        child: ListView(
-          scrollDirection: Axis.vertical,
-          children: <Widget>[
-            const Text(
-              'The video URL is broken. Maybe the site has changed its API infrastructure or try to change the server (Userload has several problem for copyright), if the problem persist send me the following error message so i can solve the problem:',
-              style: TextStyle(
-                fontSize: 16,
-                fontFamily: 'Montserrat',
-                letterSpacing: -0.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.teal
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              error,
-              style: const TextStyle(fontSize: 18, color: AppColors.functionalred),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              _controller.betterPlayerDataSource?.url ?? '',
-              style: const TextStyle(fontSize: 16, color: AppColors.white),
-            ),
-          ],
+        const SizedBox(height: 12),
+        SelectableText(
+          error,
+          style: texts.bodySmall!.copyWith(color: context.colors.error),
         ),
-      ),
+      ],
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/logic/paged_list.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/refresh_indicator.dart';
 
@@ -9,7 +11,6 @@ class PagedListView<T> extends StatefulWidget {
 
   /// The controller of the scrollable returned by [builder].
   final ScrollController controller;
-  final Widget Function(int page) header;
   final Widget Function(List<T> items) builder;
 
   /// Shown until the first page arrives.
@@ -19,7 +20,6 @@ class PagedListView<T> extends StatefulWidget {
     super.key,
     required this.list,
     required this.controller,
-    required this.header,
     required this.builder,
     required this.loading,
   });
@@ -71,7 +71,6 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         onRefresh: _list.refresh,
         child: Column(
           children: [
-            widget.header(_list.page == 0 ? 1 : _list.page),
             Expanded(child: _content()),
             if (_list.page > 0 && _list.error != null) _retryButton(),
           ],
@@ -85,17 +84,15 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
     final error = _list.error;
     return error == null
         ? widget.loading
-        : DefaultErrorPage(error: error.toString());
+        : DefaultErrorPage(error: error.toString(), onRetry: _list.retry);
   }
 
-  Widget _retryButton() {
-    return TextButton(
-      onPressed: _list.retry,
-      child: Text(
-        'Caricamento non riuscito. Riprova',
-        style: Theme.of(context).textTheme.bodyMedium!
-            .copyWith(color: Theme.of(context).colorScheme.secondary),
-      ),
-    );
-  }
+  Widget _retryButton() => Padding(
+    padding: context.pagePadding,
+    child: AppButton(
+      label: 'Caricamento non riuscito. Riprova',
+      icon: Icons.refresh_rounded,
+      onTap: _list.retry,
+    ),
+  );
 }

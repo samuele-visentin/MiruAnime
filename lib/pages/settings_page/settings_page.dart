@@ -1,19 +1,18 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/myanimelist/myanimelist.dart';
-import 'package:miru_anime/pages/settings_page/log_in_button.dart';
-import 'package:miru_anime/widgets/underline_title_close_button.dart';
+import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/widgets/app_button.dart';
+import 'package:miru_anime/widgets/app_scaffold.dart';
+import 'package:miru_anime/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
 
-import '../../widgets/app_scaffold.dart';
-
 class SettingsPage extends StatefulWidget {
-  static const route = '/setting_page';
   const SettingsPage({super.key});
 
   @override
@@ -21,168 +20,202 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  late TypeTheme _typeTheme;
-  var _anilistIsLogged = Anilist.isLogged;
-  var _malIsLogged = MyAnimeList.isLogged;
   var _player = CustomPlayer.player;
 
   @override
-  void initState() {
-    super.initState();
-    _typeTheme = Provider.of<AppTheme>(context, listen: false).type;
+  Widget build(BuildContext context) {
+    final theme = context.watch<AppTheme>();
+    final isPhone = FormFactor.of(context).isPhone;
+    return PageLayout(
+      title: 'Opzioni',
+      builder: (context) => ListView(
+        padding: context.pagePadding,
+        children: [
+          _Setting(
+            title: 'Tema',
+            description: 'I colori di tutta l\'app.',
+            child: SegmentedTabs(
+              options: const [TypeTheme.purple, TypeTheme.amoled],
+              labelOf: (type) =>
+                  type == TypeTheme.amoled ? 'Nero AMOLED' : 'Viola',
+              selected: theme.type == TypeTheme.amoled
+                  ? TypeTheme.amoled
+                  : TypeTheme.purple,
+              onSelected: (type) => theme.setTheme = type,
+              expanded: isPhone,
+            ),
+          ),
+          _Setting(
+            title: 'App esterna per i video',
+            description:
+                'Si usa quando scegli di non aprire l\'episodio nell\'app.',
+            child: SegmentedTabs(
+              options: [
+                for (final player in Player.values)
+                  if (player != Player.infuse || Platform.isIOS) player,
+              ],
+              labelOf: (player) => player.label,
+              selected: _player,
+              onSelected: (player) {
+                setState(() => _player = player);
+                CustomPlayer.saveSetting(player);
+              },
+              expanded: isPhone,
+            ),
+          ),
+          _AccountSetting(
+            name: 'AniList',
+            logo: 'assets/images/AniList_logo.png',
+            isLogged: () => Anilist.isLogged,
+            logIn: () => Anilist().logIn(),
+            logOut: () => Anilist().logOut(),
+          ),
+          _AccountSetting(
+            name: 'MyAnimeList',
+            logo: 'assets/images/MyAnimeList_Logo.png',
+            isLogged: () => MyAnimeList.isLogged,
+            logIn: () => MyAnimeList().logIn(),
+            logOut: () => MyAnimeList().logOut(),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Quando guardi un episodio di un anime, il progresso si aggiorna '
+            'anche sugli account collegati.',
+            style: context.texts.bodySmall!.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A setting with its control below, or at the side if there is space.
+class _Setting extends StatelessWidget {
+  final String title;
+  final String description;
+  final Widget child;
+  const _Setting({
+    required this.title,
+    required this.description,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: texts.titleLarge),
+        Text(
+          description,
+          style: texts.bodySmall!.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: FormFactor.of(context).isPhone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [text, child],
+            )
+          : Row(
+              spacing: 24,
+              children: [
+                Expanded(child: text),
+                child,
+              ],
+            ),
+    );
+  }
+}
+
+class _AccountSetting extends StatefulWidget {
+  final String name;
+  final String logo;
+  final bool Function() isLogged;
+  final Future<void> Function() logIn;
+  final void Function() logOut;
+
+  const _AccountSetting({
+    required this.name,
+    required this.logo,
+    required this.isLogged,
+    required this.logIn,
+    required this.logOut,
+  });
+
+  @override
+  State<_AccountSetting> createState() => _AccountSettingState();
+}
+
+class _AccountSettingState extends State<_AccountSetting> {
+  late bool _isLogged = widget.isLogged();
+
+  Future<void> _logIn() async {
+    try {
+      await widget.logIn();
+    } catch (_) {
+      Fluttertoast.showToast(
+        msg: 'Accesso a ${widget.name} non riuscito',
+        toastLength: Toast.LENGTH_LONG,
+      );
+      return;
+    }
+    if (mounted) setState(() => _isLogged = true);
+  }
+
+  void _logOut() {
+    widget.logOut();
+    setState(() => _isLogged = false);
   }
 
   @override
   Widget build(BuildContext context) {
-
-    final selectPlayer = DropdownButton<Player>(
-        value: _player,
-        dropdownColor: Theme.of(context).colorScheme.secondary,
-        items: [
-          for (final player in Player.values)
-            if (player != Player.infuse || Platform.isIOS)
-              DropdownMenuItem(
-                value: player,
-                child: Text(
-                  player.label,
-                  style: Theme.of(context).textTheme.bodyMedium,
+    final colors = context.colors;
+    final texts = context.texts;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outline),
+      ),
+      child: Row(
+        spacing: 14,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset(widget.logo, width: 40, height: 40),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.name, style: texts.titleMedium),
+                Text(
+                  _isLogged ? 'Collegato' : 'Non collegato',
+                  style: texts.bodySmall!.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
+              ],
+            ),
+          ),
+          AppButton(
+            label: _isLogged ? 'Esci' : 'Accedi',
+            style: AppButtonStyle.light,
+            onTap: _isLogged ? _logOut : _logIn,
+          ),
         ],
-        onChanged: (value) {
-          if (value == null) return;
-          setState(() {
-            _player = value;
-          });
-          CustomPlayer.saveSetting(value);
-        }
-    );
-
-    final malButton = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 20),
-      child: Visibility(
-        visible: !_malIsLogged,
-        replacement: LogInButton(
-          onTap: () {
-            MyAnimeList().logOut();
-            setState(() {
-              _malIsLogged = false;
-            });
-          },
-          imageAsset: 'MyAnimeList_Logo.png',
-          text: 'MyAnimeList\nSign out',
-        ),
-        child: LogInButton(
-          onTap: () async {
-            try {
-              await MyAnimeList().logIn();
-            } catch(_) {
-              Fluttertoast.showToast(
-                  msg: 'Sign In non riuscito',
-                  gravity: ToastGravity.BOTTOM,
-                  toastLength: Toast.LENGTH_LONG
-              );
-              return;
-            }
-            if (!mounted) return;
-            setState(() {
-              _malIsLogged = true;
-            });
-          },
-          imageAsset: 'MyAnimeList_Logo.png',
-          text: 'MyAnimeList\nSign In',
-        ),
-      ),
-    );
-
-    final anilistButton = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 20),
-      child: Visibility(
-        visible: !_anilistIsLogged,
-        replacement: LogInButton(
-          onTap: () {
-            Anilist().logOut();
-            setState(() {
-              _anilistIsLogged = false;
-            });
-          },
-          imageAsset: 'AniList_logo.png',
-          text: 'Anilist\nSign out',
-        ),
-        child: LogInButton(
-          onTap: () async {
-            try {
-              await Anilist().logIn();
-            } catch(_) {
-              Fluttertoast.showToast(
-                  msg: 'Sign In non riuscito',
-                  gravity: ToastGravity.BOTTOM,
-                  toastLength: Toast.LENGTH_LONG
-              );
-              return;
-            }
-            if (!mounted) return;
-            setState(() {
-              _anilistIsLogged = true;
-            });
-          },
-          imageAsset: 'AniList_logo.png',
-          text: 'Anilist\nSign In',
-        ),
-      ),
-    );
-
-    return AppScaffold(
-      route: SettingsPage.route,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const UnderlineTitleWithCloseButton(text: 'Opzioni'),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 20),
-              child: _selectTheme(),
-            ),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 6)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Wrap(
-                children: [
-                  Text('Selezionare l\'applicazione esterna con cui aprire i video: ', style: Theme.of(context).textTheme.bodyMedium,),
-                  selectPlayer
-                ],
-              ),
-            ),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 10)),
-            anilistButton,
-            malButton
-          ],
-        ),
       ),
     );
   }
-
-  Widget _selectTheme() {
-    return SwitchListTile(
-      activeThumbColor: Theme.of(context).colorScheme.secondary,
-      inactiveThumbColor: Theme.of(context).colorScheme.secondary,
-      title: Text(
-       'Dark Theme',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      value: _typeTheme == TypeTheme.amoled, // `true` per il tema scuro
-      onChanged: (bool isDarkMode) {
-        // Cambia il tipo di tema in base al valore dello slider
-        _typeTheme = isDarkMode ? TypeTheme.amoled : TypeTheme.purple;
-
-        // Imposta il nuovo tema usando il Provider
-        Provider.of<AppTheme>(context, listen: false).setTheme = _typeTheme;
-      },
-      secondary: Icon(
-        Icons.nightlight_round,
-        color: Theme.of(context).colorScheme.secondary,
-      ),
-    );
-  }
-
 }

@@ -1,122 +1,43 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/upcoming_page/specific_upcoming_page.dart';
+import 'package:miru_anime/utils/navigation.dart';
+import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
-import 'package:miru_anime/widgets/default_error_page.dart';
-import 'package:miru_anime/widgets/rounded_label.dart';
-import 'package:miru_anime/widgets/shimmer_box.dart';
-import 'package:miru_anime/widgets/underline_title_close_button.dart';
+import 'package:miru_anime/widgets/future_content.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 
-import '../../utils/transition.dart';
-
-class UpcomingPage extends StatefulWidget {
-  static const route = '/upcoming';
-
+/// The seasons whose anime have already been announced.
+class UpcomingPage extends StatelessWidget {
   const UpcomingPage({super.key});
 
   @override
-  State<UpcomingPage> createState() => _UpcomingPageState();
-}
-
-class _UpcomingPageState extends State<UpcomingPage> {
-  late final Future<List<Href>> future;
-
-  @override
-  void initState() {
-    super.initState();
-    future = AnimeWorldScraper().getUpcomingSections();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppScaffold(
-      route: UpcomingPage.route,
-      child: Column(
-        children: [
-          const UnderlineTitleWithCloseButton(text: 'Prossime uscite'),
-          Expanded(
-            child: FutureBuilder<List<Href>>(
-              future: future,
-              builder: (_, snap) {
-                switch(snap.connectionState) {
-                  case ConnectionState.done:
-                    return snap.hasError ? DefaultErrorPage(error: snap.error.toString()) : _successfulPage(snap.data!);
-                  default:
-                    return const _ShimmerPage();
-                }
-              },
-            ),
-          )
-        ],
-      )
-    );
-  }
-
-  Widget _successfulPage(List<Href> sections) {
-    return Center(
-      child: ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
-        itemCount: sections.length,
-        itemBuilder: (_, index) {
-          final item = sections[index];
-          return Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                PageRouteBuilder(
-                  pageBuilder: (_,_,_) => SpecificUpcomingPage(
-                    name: item.name,
-                    url: item.url,
-                  ),
-                  transitionsBuilder: transitionBuilder
-                )
+  Widget build(BuildContext context) => AppPage(
+    title: 'Prossime uscite',
+    builder: (context) => FutureContent(
+      load: () => AnimeWorldScraper().getUpcomingSections(),
+      loading: const ListSkeleton(itemHeight: AppButton.height),
+      builder: (sections) => Builder(
+        builder: (context) => ListView.separated(
+          padding: context.pagePadding,
+          itemCount: sections.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final section = sections[index];
+            return AppButton(
+              label: section.name,
+              icon: Icons.calendar_month_rounded,
+              alignStart: true,
+              autofocus: index == 0 && FormFactor.of(context).isTv,
+              onTap: () => openPage(
+                context,
+                SpecificUpcomingPage(name: section.name, url: section.url),
               ),
-              child: RoundedLabel(
-                name: item.name
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
-    );
-  }
-}
-
-class _ShimmerPage extends StatelessWidget {
-  const _ShimmerPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
-        children: const [
-          Padding(
-            padding: EdgeInsets.all(8),
-            child: ShimmerBox(height: 45, width: 300, radius: 20,),
-          ),
-          Padding(
-            padding: EdgeInsets.all(8),
-            child: ShimmerBox(height: 45, width: 300, radius: 20,),
-          ),
-          Padding(
-            padding: EdgeInsets.all(8),
-            child: ShimmerBox(height: 45, width: 300, radius: 20,),
-          ),
-          Padding(
-            padding: EdgeInsets.all(8),
-            child: ShimmerBox(height: 45, width: 300, radius: 20,),
-          ),
-          Padding(
-            padding: EdgeInsets.all(8),
-            child: ShimmerBox(height: 45, width: 300, radius: 20,),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }

@@ -1,0 +1,144 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:miru_anime/backend/database/anime_library.dart';
+import 'package:miru_anime/backend/database/anime_saved.dart';
+import 'package:miru_anime/backend/models/anime_cast.dart';
+import 'package:miru_anime/backend/models/comment.dart';
+import 'package:miru_anime/backend/models/server.dart';
+import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/sites/anilist/anilist.dart';
+import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
+import 'package:miru_anime/backend/sites/progress_sync.dart';
+
+/// The state of the page of an anime.
+class AnimeDetails extends ChangeNotifier {
+  String? _url;
+  final AnimeWorldScraper _scraper;
+  final AnimeLibrary _library;
+  final ProgressSync _sync;
+
+  /// Called with the names of the sites where the list of the user couldn't be
+  /// updated.
+  final void Function(List<String> sites)? onSyncFailed;
+
+  /// If [url] is null, a random anime is shown.
+  AnimeDetails({
+    this._url,
+    AnimeWorldScraper? scraper,
+    AnimeLibrary? library,
+    this._sync = const ProgressSync(),
+    this.onSyncFailed,
+  }) : _scraper = scraper ?? AnimeWorldScraper(),
+       _library = library ?? AnimeLibrary();
+
+  AnimeWorldSpecificAnime? _anime;
+  Object? _error;
+  AnimeDatabase? _saved;
+  int _server = 0;
+  bool _disposed = false;
+  StreamSubscription<AnimeDatabase?>? _subscription;
+  final _comments = <String, Future<List<UserComment>>>{};
+  Future<List<AnimeCast>>? _cast;
+
+  /// Null until the address of the random anime is known.
+  String? get url => _url;
+
+  /// Null until it is loaded.
+  AnimeWorldSpecificAnime? get anime => _anime;
+  Object? get error => _error;
+
+  /// Whether the anime is in the list of the user.
+  bool get isSaved => _saved != null;
+
+  List<AnimeWorldServer> get servers => _anime?.servers ?? const [];
+
+  /// Null if the anime has no episodes.
+  AnimeWorldServer? get server => servers.elementAtOrNull(_server);
+  List<AnimeWorldEpisode> get episodes => server?.listEpisode ?? const [];
+
+  /// The last episode opened by the user, if the current server has it.
+  AnimeWorldEpisode? get lastWatched => episodes
+      .where((episode) => episode.title == _saved?.currentEpisode)
+      .firstOrNull;
+
+  /// The episode to start from.
+  AnimeWorldEpisode? get nextToWatch => lastWatched ?? episodes.firstOrNull;
+
+  Future<void> load() async {
+    _error = null;
+    _notify();
+    try {
+      final url = _url ??= await _scraper.getRandomAnime();
+      final anime = await _scraper.getSpecificAnimePage(url);
+      if (_disposed) return;
+      _anime = anime;
+      _server = 0;
+      _subscription = _library.watch(anime.animeID).listen((saved) {
+        _saved = saved;
+        _notify();
+      });
+    } catch (error) {
+      _error = error;
+    }
+    _notify();
+  }
+
+  void selectServer(AnimeWorldServer server) {
+    _server = servers.indexOf(server);
+    _notify();
+  }
+
+  void toggleSaved() {
+    final anime = _anime!;
+    if (isSaved) {
+      _library.remove(anime.animeID);
+      _report(_sync.paused(anime));
+    } else {
+      _library.add(anime, url: _url!);
+      _report(_sync.planned(anime));
+    }
+  }
+
+  void markWatched(AnimeWorldEpisode episode) {
+    _library.markWatched(_anime!, episode, url: _url!);
+    _report(_sync.watched(_anime!, episode));
+  }
+
+  Future<void> _report(Future<List<String>> update) async {
+    final sites = await update;
+    if (sites.isNotEmpty) onSyncFailed?.call(sites);
+  }
+
+  /// The comments of [episode], or of the whole anime if it is null.
+  ///
+  /// Those already loaded are reused, but a failed request is repeated.
+  Future<List<UserComment>> comments([AnimeWorldEpisode? episode]) {
+    final key = episode?.title ?? '';
+    return _comments[key] ??= _scraper
+        .getComment(_anime!.comment, episode?.commentID ?? '', episode?.referer)
+        .onError((Object error, stackTrace) {
+          _comments.remove(key);
+          Error.throwWithStackTrace(error, stackTrace);
+        });
+  }
+
+  /// The characters of the anime. A failed request is repeated.
+  Future<List<AnimeCast>> cast() => _cast ??= Anilist()
+      .getCastAnime(_anime!.anilistLink)
+      .onError((Object error, stackTrace) {
+        _cast = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _subscription?.cancel();
+    super.dispose();
+  }
+}

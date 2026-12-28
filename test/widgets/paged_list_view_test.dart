@@ -12,7 +12,6 @@ void main() {
         list: list,
         controller: controller,
         loading: const Text('loading'),
-        header: (page) => Text('page $page'),
         builder: (items) => ListView(
           controller: controller,
           children: [
@@ -35,12 +34,12 @@ void main() {
     list.refresh();
 
     await tester.pumpAndSettle();
-    expect(find.text('page 1'), findsOneWidget);
+    expect(list.page, 1);
     expect(find.text('item 100'), findsOneWidget);
 
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();
-    expect(find.text('page 2'), findsOneWidget);
+    expect(list.page, 2);
     expect(list.items, hasLength(40));
   });
 
@@ -50,7 +49,8 @@ void main() {
     list.refresh();
     await tester.pumpAndSettle();
 
-    expect(find.text('page 3'), findsOneWidget);
+    expect(find.text('item 3'), findsOneWidget);
+    expect(list.page, 3);
   });
 
   testWidgets('an error on another page can be retried', (tester) async {
