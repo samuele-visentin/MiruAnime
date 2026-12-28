@@ -2,6 +2,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/app_data.dart';
+import 'package:miru_anime/utils/platform.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/dropdown_alert.dart';
 
@@ -30,45 +31,36 @@ class DataSettings extends StatelessWidget {
   static Future<void> _show(String message) =>
       Fluttertoast.showToast(msg: message, toastLength: Toast.LENGTH_LONG);
 
-  void _confirmReset(BuildContext context) => showDialog<void>(
+  void _confirmReset(BuildContext context) => showAppDialog<void>(
     context: context,
     builder: (dialogContext) => AppDialog(
       title: 'Rimuovere tutto?',
       closeLabel: 'Annulla',
       autofocusClose: true,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-              child: Text(
-                'Da questo dispositivo vengono eliminati:\n'
-                '• la tua lista di anime\n'
-                '• gli episodi visti e il punto in cui li hai lasciati\n'
-                '• l\'accesso ad AniList e MyAnimeList\n'
-                '• le opzioni, tema compreso\n'
-                '• le immagini e i dati temporanei\n\n'
-                'Non si può annullare. Le tue liste sui siti di AniList e '
-                'MyAnimeList non cambiano.',
-                style: context.texts.bodyMedium,
-              ),
-            ),
-            DialogOption(
-              label: 'Sì, rimuovi tutto',
-              icon: Icons.delete_forever_rounded,
-              onTap: () {
-                Navigator.of(dialogContext).pop();
-                _run(() async {
-                  await data.clearAll();
-                  onReset();
-                }, 'Tutti i dati sono stati rimossi');
-              },
-            ),
-          ],
+      message:
+          'Da questo dispositivo vengono eliminati:\n'
+          '• la tua lista di anime\n'
+          '• gli episodi visti e il punto in cui li hai lasciati\n'
+          '• l\'accesso ad AniList e MyAnimeList\n'
+          '• le opzioni, tema compreso\n'
+          '• le immagini e i dati temporanei\n\n'
+          'Non si può annullare. Le tue liste sui siti di AniList e '
+          'MyAnimeList non cambiano.',
+      options: [
+        DialogOption(
+          // Short enough on iOS to be next to the other button.
+          label: context.isIOS ? 'Rimuovi' : 'Sì, rimuovi tutto',
+          icon: Icons.delete_forever_rounded,
+          isDestructive: true,
+          onTap: () {
+            Navigator.of(dialogContext).pop();
+            _run(() async {
+              await data.clearAll();
+              onReset();
+            }, 'Tutti i dati sono stati rimossi');
+          },
         ),
-      ),
+      ],
     ),
   );
 

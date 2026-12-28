@@ -1,6 +1,5 @@
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
 import 'package:miru_anime/backend/globals/external_player.dart';
 import 'package:miru_anime/backend/globals/server_types.dart';
@@ -33,6 +32,7 @@ extension EpisodeActions on AnimeDetails {
         onProgress: (position, duration) =>
             saveProgress(episode, position, duration),
       ),
+      fullscreen: true,
     );
     markWatched(episode);
   }
@@ -65,8 +65,9 @@ extension EpisodeActions on AnimeDetails {
 
   /// The actions that don't fit in a tile.
   void showActions(BuildContext context, AnimeWorldEpisode episode) =>
-      showDialog<void>(
+      showAppDialog<void>(
         context: context,
+        isSheet: true,
         builder: (dialogContext) {
           void run(VoidCallback action) {
             Navigator.of(dialogContext).pop();
@@ -75,44 +76,32 @@ extension EpisodeActions on AnimeDetails {
 
           return AppDialog(
             title: 'Episodio ${episode.title}',
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (titleOf(episode) case final title?)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-                    child: Text(
-                      title,
-                      style: context.texts.bodyMedium!.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                DialogOption(
-                  label: 'Guarda',
-                  icon: Icons.play_arrow_rounded,
-                  autofocus: true,
-                  onTap: () => run(() => play(context, episode)),
-                ),
-                DialogOption(
-                  label: 'Apri con ${CustomPlayer.player.label}',
-                  icon: Icons.open_in_new_rounded,
-                  onTap: () => run(() => playOutside(episode)),
-                ),
-                DialogOption(
-                  label: 'Commenti',
-                  icon: Icons.chat_bubble_outline_rounded,
-                  onTap: () => run(() => openComments(context, episode)),
-                ),
-              ],
-            ),
+            message: titleOf(episode),
+            options: [
+              DialogOption(
+                label: 'Guarda',
+                icon: Icons.play_arrow_rounded,
+                autofocus: true,
+                onTap: () => run(() => play(context, episode)),
+              ),
+              DialogOption(
+                label: 'Apri con ${CustomPlayer.player.label}',
+                icon: Icons.open_in_new_rounded,
+                onTap: () => run(() => playOutside(episode)),
+              ),
+              DialogOption(
+                label: 'Commenti',
+                icon: Icons.chat_bubble_outline_rounded,
+                onTap: () => run(() => openComments(context, episode)),
+              ),
+            ],
           );
         },
       );
 
-  void chooseServer(BuildContext context) => showDialog<void>(
+  void chooseServer(BuildContext context) => showAppDialog<void>(
     context: context,
+    isSheet: true,
     builder: (_) => DropdownAlert(
       label: 'Server',
       options: servers,

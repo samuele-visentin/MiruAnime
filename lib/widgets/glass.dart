@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/utils/platform.dart';
 
 /// The background of the elements that float over the page.
 ///
@@ -18,7 +19,7 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isTranslucent = Theme.of(context).platform == TargetPlatform.iOS;
+    final isTranslucent = context.isIOS;
     final content = DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow.withValues(

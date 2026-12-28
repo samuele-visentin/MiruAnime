@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
@@ -14,6 +11,7 @@ import 'package:miru_anime/pages/home_page/featured_anime.dart';
 import 'package:miru_anime/pages/home_page/tv_home_content.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
+import 'package:miru_anime/widgets/dropdown_alert.dart';
 import 'package:miru_anime/widgets/refresh_indicator.dart';
 import 'package:miru_anime/widgets/scroll_edge.dart';
 import 'package:miru_anime/widgets/skeleton.dart';
@@ -45,14 +43,10 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _checkNewVersions() async {
     if (!await AppUpdater().checkNewVersions() || !mounted) return;
-    if (Platform.isIOS) {
-      showCupertinoDialog(
-        context: context,
-        builder: UpdaterWidget.iosAlertDialog,
-      );
-    } else {
-      showDialog(context: context, builder: UpdaterWidget.androidAlertDialog);
-    }
+    showAppDialog<void>(
+      context: context,
+      builder: (_) => const UpdaterDialog(),
+    );
   }
 
   /// The current page, if any, is shown until the new one arrives.
