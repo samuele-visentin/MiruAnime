@@ -19,7 +19,9 @@ interface, that adapts to the screen:
 
 On a tablet:
 
-<img src="images/tablet.jpg" alt="Home on a tablet" width="500">
+<img src="images/tablet.jpg" alt="Page of an anime on a tablet" width="700">
+
+The anime in these images are invented.
 
 ## Features
 
@@ -30,9 +32,16 @@ On a tablet:
 - **Your list**, on the device: the anime you are watching or have finished, with the last episode.
 - **AniList and MyAnimeList**: log in to see the anime of your lists too, start from the last episode you
   watched, and update your progress while you watch.
+- **Titles and images of the episodes**, with the titles in Italian when there is a translation, otherwise
+  in English. When they aren't available, you see the number of the episode.
 - **Long anime** divided in groups of episodes, to find the right one quickly.
 - **Plot, characters, comments** and similar anime.
 - **Two themes**, purple and black for AMOLED screens.
+
+The titles and the images of the episodes come from two free and unofficial services, that don't need an
+account: [ani.zip](https://api.ani.zip/mappings?mal_id=52991), which joins the data of AniDB and TheTVDB, and
+[Tenrai](https://api.tenrai.org/documentation), which reads the public pages of MyAnimeList. The app sends
+them only the ID of the anime.
 
 The list of the app is only on the device. To keep your progress safe, also log in to AniList or
 MyAnimeList.
