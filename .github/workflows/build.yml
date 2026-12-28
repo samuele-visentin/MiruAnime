@@ -72,6 +72,18 @@ jobs:
           dart run tool/build.dart ${{ matrix.target }} ${{ matrix.options }}
           ${{ matrix.target == 'android' && inputs.unsigned && '--unsigned' || '' }}
 
+      # Tools like AltStore need a zip file with nothing but Payload/Runner.app in it.
+      - name: Check the .ipa
+        if: matrix.target == 'ios'
+        run: |
+          unzip -Z1 dist/*.ipa > files.txt
+          grep -qx 'Payload/Runner.app/Info.plist' files.txt
+          grep -qx 'Payload/Runner.app/Runner' files.txt
+          if grep -v '^Payload/' files.txt; then exit 1; fi
+          unzip -q dist/*.ipa -d ipa
+          lipo -archs ipa/Payload/Runner.app/Runner
+          plutil -p ipa/Payload/Runner.app/Info.plist | grep -E 'MinimumOSVersion|CFBundleIdentifier|CFBundleShortVersionString'
+
       - uses: actions/upload-artifact@v7
         with:
           name: miruanime-${{ matrix.target }}

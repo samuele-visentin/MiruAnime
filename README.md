@@ -51,7 +51,7 @@ installed on the computer.
 One command builds the release packages, on macOS, Windows or Linux, and puts them in `dist`:
 
 ```sh
-dart run tool/build.dart android   # an APK for each architecture
+dart run tool/build.dart android   # an APK for each architecture and a universal one
 dart run tool/build.dart ios       # an .ipa, only on a Mac
 ```
 
@@ -65,7 +65,7 @@ No certificate is needed:
 
 - **Android**: the APKs can be installed on phones, tablets and Android TV. They are signed with the
   debug key of the project, which is always the same, so a new build updates the installed one. Many TVs
-  need the `armeabi-v7a` APK. `--unsigned` leaves the signature out.
+  need the `armeabi-v7a` APK; if in doubt, the universal one works on every device. `--unsigned` leaves the signature out.
 - **iOS**: the `.ipa` has no signature. Install it with a tool that signs it with your Apple ID, like
   AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
   your iPhone.
