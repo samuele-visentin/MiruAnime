@@ -253,8 +253,10 @@ class _SwiperState extends State<_Swiper> {
 
   /// Far enough from the start to be able to go back from the first anime.
   late final _controller = PageController(
-    initialPage: widget.list.length * 1000,
+    initialPage: _isSingle ? 0 : widget.list.length * 1000,
   );
+
+  bool get _isSingle => widget.list.length == 1;
 
   @override
   void dispose() {
@@ -268,6 +270,7 @@ class _SwiperState extends State<_Swiper> {
       height: 200,
       child: PageView.builder(
         controller: _controller,
+        itemCount: _isSingle ? 1 : null,
         itemBuilder: (_, page) {
           final anime = widget.list[page % widget.list.length];
           return AnimatedBuilder(
