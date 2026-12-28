@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/utils/platform.dart';
 
 /// Tells [builder] whether the vertical list inside it has been scrolled.
 class ScrolledUnder extends StatefulWidget {
@@ -57,19 +58,16 @@ class ScrollEdge extends StatelessWidget {
   final Color color;
   const ScrollEdge({super.key, required this.isVisible, required this.color});
 
-  static bool _isCupertino(BuildContext context) =>
-      Theme.of(context).platform == TargetPlatform.iOS;
-
   /// The color of a bar with a title.
   static Color barColor(BuildContext context, {required bool isScrolled}) =>
-      isScrolled && !_isCupertino(context)
+      isScrolled && !context.isIOS
       ? context.colors.surfaceContainerLow
       : context.colors.surface;
 
   @override
   Widget build(BuildContext context) {
     if (FormFactor.of(context).isTv) return const SizedBox.shrink();
-    final isCupertino = _isCupertino(context);
+    final isCupertino = context.isIOS;
     final height = isCupertino ? 32.0 : 28.0;
     return IgnorePointer(
       child: SizedBox(

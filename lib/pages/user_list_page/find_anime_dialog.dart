@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/logic/listed_anime.dart';
@@ -15,7 +14,7 @@ class FindAnimeDialog extends StatefulWidget {
   static Future<CatalogueAnime?> show(
     BuildContext context,
     ListedAnime anime,
-  ) => showDialog(context: context, builder: (_) => FindAnimeDialog(anime));
+  ) => showAppDialog(context: context, builder: (_) => FindAnimeDialog(anime));
 
   @override
   State<FindAnimeDialog> createState() => _FindAnimeDialogState();
@@ -55,45 +54,30 @@ class _FindAnimeDialogState extends State<FindAnimeDialog> {
   Widget build(BuildContext context) => AppDialog(
     title: widget.anime.title,
     closeLabel: 'Annulla',
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: _hasFailed
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _text('AnimeWorld non risponde. Controlla la connessione.'),
-                DialogOption(
-                  label: 'Riprova',
-                  icon: Icons.refresh_rounded,
-                  autofocus: true,
-                  onTap: _retry,
-                ),
-              ],
-            )
-          : switch (_found) {
-              null => const SizedBox(
-                height: 72,
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              [] => _text(
-                'Questo anime non è su AnimeWorld, quindi non si può guardare '
-                'dall\'app.',
-              ),
-              final found => ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final (index, version) in found.indexed)
-                    DialogOption(
-                      label: version.title,
-                      icon: Icons.play_arrow_rounded,
-                      autofocus: index == 0,
-                      onTap: () => Navigator.of(context).pop(version),
-                    ),
-                ],
-              ),
-            },
-    ),
+    isLoading: !_hasFailed && _found == null,
+    message: switch (_found) {
+      _ when _hasFailed => 'AnimeWorld non risponde. Controlla la connessione.',
+      [] =>
+        'Questo anime non è su AnimeWorld, quindi non si può guardare '
+            'dall\'app.',
+      _ => null,
+    },
+    options: [
+      if (_hasFailed)
+        DialogOption(
+          label: 'Riprova',
+          icon: Icons.refresh_rounded,
+          autofocus: true,
+          onTap: _retry,
+        )
+      else
+        for (final (index, version) in (_found ?? const []).indexed)
+          DialogOption(
+            label: version.title,
+            icon: Icons.play_arrow_rounded,
+            autofocus: index == 0,
+            onTap: () => Navigator.of(context).pop(version),
+          ),
+    ],
   );
-
-  Widget _text(String text) => Text(text, style: context.texts.bodyMedium);
 }

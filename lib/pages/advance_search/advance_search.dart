@@ -29,8 +29,9 @@ class _AdvanceSearchState extends State<AdvanceSearch> {
     ),
   );
 
-  void _choose(SearchFilter filter) => showDialog<void>(
+  void _choose(SearchFilter filter) => showAppDialog<void>(
     context: context,
+    isSheet: true,
     builder: (_) => DropdownAlert(
       label: filter.label,
       options: filter.options,

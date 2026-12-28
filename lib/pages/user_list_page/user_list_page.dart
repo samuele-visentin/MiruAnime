@@ -107,8 +107,9 @@ class _UserListPageState extends State<UserListPage> {
     await openPage(context, AnimePage(url: found.link));
   }
 
-  void _chooseSort() => showDialog<void>(
+  void _chooseSort() => showAppDialog<void>(
     context: context,
+    isSheet: true,
     builder: (_) => DropdownAlert(
       label: 'Ordine',
       options: SortType.values,
