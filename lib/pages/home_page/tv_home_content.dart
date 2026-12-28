@@ -81,8 +81,17 @@ class _TvHomeContentState extends State<TvHomeContent> {
             // The last row can reach the top too.
             padding: const EdgeInsets.only(bottom: 100),
             itemCount: rows.length,
-            itemBuilder: (_, index) =>
-                _SnappingRow(child: _content(rows[index], isFirst: index == 0)),
+            // A row that comes or goes above doesn't take the focus from the others.
+            findChildIndexCallback: (key) {
+              final index = rows.indexWhere(
+                (row) => ValueKey(row.title) == key,
+              );
+              return index < 0 ? null : index;
+            },
+            itemBuilder: (_, index) => _SnappingRow(
+              key: ValueKey(rows[index].title),
+              child: _content(rows[index], isFirst: index == 0),
+            ),
           ),
         ),
       ],
@@ -130,7 +139,7 @@ class _TvHomeContentState extends State<TvHomeContent> {
 /// Scrolls the page to put this row at the top when it gets the focus.
 class _SnappingRow extends StatelessWidget {
   final Widget child;
-  const _SnappingRow({required this.child});
+  const _SnappingRow({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) => Focus(

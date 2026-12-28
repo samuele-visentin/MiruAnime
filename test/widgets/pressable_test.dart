@@ -87,4 +87,41 @@ void main() {
     await tester.pump();
     expect(ring, findsOneWidget);
   });
+
+  testWidgets('it never takes the focus from the page above', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final version = ValueNotifier(1);
+    addTearDown(version.dispose);
+    Widget button(String label) => Pressable.outlined(
+      onTap: () => events.add(label),
+      autofocus: true,
+      radius: 8,
+      child: Text(label),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: ValueListenableBuilder(
+          valueListenable: version,
+          builder: (_, value, _) =>
+              Center(key: ValueKey(value), child: button('below $value')),
+        ),
+      ),
+    );
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => Center(child: button('above'))),
+    );
+    await tester.pumpAndSettle();
+
+    // The page below changes, and what had its focus is gone.
+    version.value = 2;
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    expect(events, ['above']);
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    expect(events, ['above', 'below 2']);
+  });
 }

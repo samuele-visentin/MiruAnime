@@ -68,6 +68,11 @@ class _PressableState extends State<Pressable> {
   /// used yet.
   bool _isKeyDown = false;
 
+  /// An element that is rebuilt below another page would take the focus from it.
+  /// It gets it when that page is closed, if nothing else has it.
+  bool get _autofocuses =>
+      widget.autofocus && (ModalRoute.isCurrentOf(context) ?? true);
+
   /// A finger already shows what it touches.
   bool get _showsFocus =>
       _hasFocus &&
@@ -145,7 +150,7 @@ class _PressableState extends State<Pressable> {
       selected: widget.isSelected,
       child: Focus(
         focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
+        autofocus: _autofocuses,
         canRequestFocus: widget.onTap != null,
         onFocusChange: _onFocusChange,
         onKeyEvent: _onKeyEvent,

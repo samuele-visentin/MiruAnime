@@ -19,12 +19,18 @@ void main() {
     WidgetTester tester,
     Size size, {
     bool otherServer = true,
+    int episodes = 2,
   }) async {
     SharedPreferences.setMockInitialValues({});
     CachedNetworkImageProvider.defaultCacheManager = FakeImages();
     tester.useScreen(size);
     final details = (await tester.runAsync(
-      () => openDetails(body: animePage(otherServer: otherServer)),
+      () => openDetails(
+        body: animePage(
+          otherServer: otherServer,
+          episodes: [for (var i = 1; i <= episodes; i++) '$i'],
+        ),
+      ),
     ))!;
     await tester.pumpWidget(
       MaterialApp(
@@ -109,4 +115,23 @@ void main() {
     await press(LogicalKeyboardKey.arrowUp);
     expect(isFocused(), isFalse);
   });
+
+  for (final episodes in [1, 5, 9, 10, 12, 25]) {
+    testWidgets('it is reached going down through $episodes episodes', (
+      tester,
+    ) async {
+      await show(tester, television, episodes: episodes);
+      final ring = find.descendant(
+        of: find.ancestor(of: button, matching: find.byType(AppButton)),
+        matching: find.byKey(const ValueKey('focusRing')),
+      );
+
+      for (var i = 0; i < 12 && ring.evaluate().isEmpty; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+
+      expect(ring, findsOneWidget);
+    });
+  }
 }

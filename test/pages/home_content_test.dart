@@ -144,4 +144,40 @@ void main() {
     // In the banner, and at the top of the page.
     expect(find.text('slide'), findsNWidgets(2));
   });
+
+  testWidgets('on television a new row leaves the focus where it is', (
+    tester,
+  ) async {
+    final page = parseHomePage(homePage());
+    await show(
+      tester,
+      television,
+      TvHomeContent(page: page, ongoing: const []),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    String focusedTitle() => tester
+        .widget<AnimeCard>(
+          find.ancestor(
+            of: find.byKey(const ValueKey('focusRing')),
+            matching: find.byType(AnimeCard),
+          ),
+        )
+        .anime
+        .title;
+    final title = focusedTitle();
+
+    await show(
+      tester,
+      television,
+      TvHomeContent(
+        page: page,
+        ongoing: [Anime(title: 'In corso', link: '', thumbnail: '')],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(focusedTitle(), title);
+  });
 }
