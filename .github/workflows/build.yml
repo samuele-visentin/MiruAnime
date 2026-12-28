@@ -2,7 +2,8 @@ name: Build
 
 # Builds the release packages with tool/build.dart, the same script used on a computer.
 # The APKs have the debug key of the project and the .ipa has no signature. They are
-# attached to the run as artifacts.
+# attached to the run as artifacts. It only starts by hand, from the Actions tab, or with a
+# push whose last commit has [run ci] in its message.
 on:
   workflow_dispatch:
     inputs:
@@ -10,9 +11,8 @@ on:
         description: Leave the APKs without a signature (they can't be installed)
         type: boolean
         default: false
-  pull_request:
   push:
-    tags: ['v*']
+    branches: ['**']
 
 permissions:
   contents: read
@@ -27,9 +27,8 @@ env:
 jobs:
   build:
     name: ${{ matrix.target }}
-    # The SKIP_BUILD variable of the repository turns off the automatic builds, for who builds
-    # on a computer. A build started by hand always runs.
-    if: github.event_name == 'workflow_dispatch' || vars.SKIP_BUILD != 'true'
+    # A job that is skipped doesn't use any minutes.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run ci]')
     strategy:
       fail-fast: false
       matrix:

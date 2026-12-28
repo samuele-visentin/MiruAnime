@@ -94,13 +94,13 @@ flutter symbolize -i error.txt -d symbols/2.0.0/app.android-arm64.symbols
 
 The other options are in `dart run tool/build.dart --help`.
 
-The *Build* workflow on GitHub runs the same command for both systems, on pull requests and `v*` tags.
-You can also start it from the *Actions* tab. The packages are at the bottom of the page of the run. If
-you build on your computer, you can skip it:
+The *Build* workflow on GitHub runs the tests and the same command for both systems, only when you ask for
+it. The packages are at the bottom of the page of the run. To start it:
 
-- for one push, write `[skip ci]` in the message of its last commit;
-- for all of them, add a variable named `SKIP_BUILD` with the value `true` in *Settings > Secrets and
-  variables > Actions > Variables*. The builds started by hand still work.
+- write `[run ci]` in the message of the last commit of a push; or
+- in the *Actions* tab, choose *Build* and then *Run workflow*.
+
+Otherwise, run `flutter analyze` and `flutter test` on your computer.
 
 ## Disclaimer
 
