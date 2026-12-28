@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
+import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
 import 'package:miru_anime/backend/models/comment.dart';
@@ -12,6 +14,7 @@ import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/backend/sites/tenrai/tenrai.dart';
+import 'package:miru_anime/logic/online_lists.dart';
 
 /// The state of the page of an anime.
 class AnimeDetails extends ChangeNotifier {
@@ -19,6 +22,7 @@ class AnimeDetails extends ChangeNotifier {
   final AnimeWorldScraper _scraper;
   final AnimeLibrary _library;
   final ProgressSync _sync;
+  final OnlineLists _lists;
 
   /// Called with the names of the sites where the list of the user couldn't be
   /// updated.
@@ -31,8 +35,12 @@ class AnimeDetails extends ChangeNotifier {
     AnimeLibrary? library,
     this._sync = const ProgressSync(),
     this.onSyncFailed,
-  }) : _scraper = scraper ?? AnimeWorldScraper(),
-       _library = library ?? AnimeLibrary();
+    OnlineLists? lists,
+  }) : _lists = lists ?? OnlineLists.shared,
+       _scraper = scraper ?? AnimeWorldScraper(),
+       _library = library ?? AnimeLibrary() {
+    _lists.addListener(_notify);
+  }
 
   AnimeWorldSpecificAnime? _anime;
   Object? _error;
@@ -61,8 +69,42 @@ class AnimeDetails extends ChangeNotifier {
   AnimeWorldServer? get server => servers.elementAtOrNull(_server);
   List<AnimeWorldEpisode> get episodes => server?.listEpisode ?? const [];
 
-  /// The last episode opened by the user, if the current server has it.
-  AnimeWorldEpisode? get lastWatched => episodes
+  /// How many episodes the user has watched for the online lists.
+  int get _watchedOnline {
+    final anime = _anime;
+    if (anime == null) return 0;
+    return _lists
+        .find(anime.mediaIds)
+        .values
+        .fold(0, (most, tracked) => max(most, tracked.watched));
+  }
+
+  /// The last episode watched for the online lists, if it comes after the one on
+  /// the device. The app sends an episode to the lists as soon as it is opened: with
+  /// the same episode, the user may still have to finish it.
+  AnimeWorldEpisode? get _aheadOnline {
+    final online = _watchedOnline;
+    if (online == 0) return null;
+    final local = _lastOnDevice;
+    if (local != null && online <= (episodeNumber(local.title) ?? online)) {
+      return null;
+    }
+    // The site may not have the latest ones yet.
+    return episodes
+        .where(
+          (episode) => (episodeNumber(episode.title) ?? online + 1) <= online,
+        )
+        .lastOrNull;
+  }
+
+  bool get _isLastFinished =>
+      _aheadOnline != null || (_progress?.isFinished ?? false);
+
+  /// The last episode that the user watched, here or elsewhere, if the
+  /// current server has it.
+  AnimeWorldEpisode? get lastWatched => _aheadOnline ?? _lastOnDevice;
+
+  AnimeWorldEpisode? get _lastOnDevice => episodes
       .where(
         (episode) =>
             episode.title == (_progress?.episode ?? _saved?.currentEpisode),
@@ -74,13 +116,12 @@ class AnimeDetails extends ChangeNotifier {
   AnimeWorldEpisode? get nextToWatch {
     final last = lastWatched;
     if (last == null) return episodes.firstOrNull;
-    if (!(_progress?.isFinished ?? false)) return last;
+    if (!_isLastFinished) return last;
     return episodes.elementAtOrNull(episodes.indexOf(last) + 1) ?? last;
   }
 
   /// Whether the user has already started [nextToWatch], without finishing it.
-  bool get isResuming =>
-      lastWatched != null && !(_progress?.isFinished ?? false);
+  bool get isResuming => lastWatched != null && !_isLastFinished;
 
   /// Where the user left [episode].
   Duration positionOf(AnimeWorldEpisode episode) => switch (_progress) {
@@ -119,6 +160,8 @@ class AnimeDetails extends ChangeNotifier {
         _notify();
       });
       _loadEpisodeImages(anime);
+      SavedMediaIds.save(anime.animeID, anime.mediaIds);
+      _lists.refresh();
     } catch (error) {
       _error = error;
     }
@@ -162,6 +205,13 @@ class AnimeDetails extends ChangeNotifier {
   void markWatched(AnimeWorldEpisode episode) {
     _setProgress(WatchProgress(episode.title, position: positionOf(episode)));
     _library.markWatched(_anime!, episode, url: _url!);
+    if (episodeNumber(episode.title) case final number?) {
+      _lists.record(
+        _anime!.mediaIds,
+        number,
+        isCompleted: _anime!.isCompletedBy(episode),
+      );
+    }
     _report(_sync.watched(_anime!, episode));
   }
 
@@ -180,6 +230,7 @@ class AnimeDetails extends ChangeNotifier {
 
   Future<void> _report(Future<List<String>> update) async {
     final sites = await update;
+    _lists.invalidate();
     if (sites.isNotEmpty) onSyncFailed?.call(sites);
   }
 
@@ -212,6 +263,7 @@ class AnimeDetails extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _subscription?.cancel();
+    _lists.removeListener(_notify);
     super.dispose();
   }
 }

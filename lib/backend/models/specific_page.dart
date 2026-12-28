@@ -1,6 +1,8 @@
+import 'package:miru_anime/backend/globals/media_link.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/backend/models/server.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 
 enum AnimeState { undefined, toBeRelease, finish, ongoing }
 
@@ -34,6 +36,11 @@ class AnimeWorldSpecificAnime {
     this.anilistLink,
     this.myanimelistLink,
   });
+
+  MediaIds get mediaIds => MediaIds(
+    anilist: mediaIdFromLink(anilistLink),
+    myAnimeList: mediaIdFromLink(myanimelistLink),
+  );
 
   /// Whether nothing is left to watch after [episode].
   bool isCompletedBy(AnimeWorldEpisode episode) =>

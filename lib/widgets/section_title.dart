@@ -31,7 +31,12 @@ class SectionTitle extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(text, style: context.texts.titleLarge),
+              child: Text(
+                text,
+                style: context.texts.titleLarge!.copyWith(
+                  color: context.colors.secondary,
+                ),
+              ),
             ),
           ),
           ?trailing,

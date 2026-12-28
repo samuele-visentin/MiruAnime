@@ -99,6 +99,7 @@ String animePage({
   String? without,
   bool labels = true,
   bool otherServer = true,
+  Iterable<String> episodes = const ['1', '12'],
 }) =>
     '''
 <html><head><meta name="csrf-token" id="csrf-token" content="token"></head><body>
@@ -119,8 +120,7 @@ String animePage({
 ${otherServer ? '<div class="server" data-name="8"><a data-id="s1" data-episode-id="c1" href="/play/x/s1">1</a></div>' : ''}
 <div class="server" data-name="999"><a data-id="z" href="/">1</a></div>
 <div class="server" data-name="9">
-  <a data-id="a1" data-episode-id="c1" href="/play/x/a1">1</a>
-  <a data-id="a12" data-episode-id="c12" href="/play/x/a12">12</a>
+  ${episodes.map((e) => '<a data-id="a$e" data-episode-id="c$e" href="/play/x/a$e">$e</a>').join()}
   <a href="/broken">13</a>
 </div>
 <div class="film-list">${item('simile')}</div>

@@ -4,6 +4,7 @@ import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/anime_details.dart';
 import 'package:miru_anime/pages/anime_page/episode_actions.dart';
+import 'package:miru_anime/pages/anime_page/episode_groups.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
@@ -29,14 +30,17 @@ class SliverEpisodes extends StatelessWidget {
                   : null,
             ),
           ),
-          SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 28,
-              mainAxisExtent: 68,
+          SliverEpisodeGroups(
+            details: details,
+            builder: (episodes) => SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 28,
+                mainAxisExtent: 68,
+              ),
+              itemCount: episodes.length,
+              itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
             ),
-            itemCount: episodes.length,
-            itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
           ),
         ],
       ),
@@ -171,18 +175,20 @@ class SliverEpisodeNumbers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final episodes = details.episodes;
     return SliverPadding(
       padding: context.sidePadding,
-      sliver: SliverGrid.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 6,
-          crossAxisSpacing: 14,
-          mainAxisSpacing: 14,
-          mainAxisExtent: 72,
+      sliver: SliverEpisodeGroups(
+        details: details,
+        builder: (episodes) => SliverGrid.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 6,
+            crossAxisSpacing: 14,
+            mainAxisSpacing: 14,
+            mainAxisExtent: 72,
+          ),
+          itemCount: episodes.length,
+          itemBuilder: (_, index) => _EpisodeNumber(details, episodes[index]),
         ),
-        itemCount: episodes.length,
-        itemBuilder: (_, index) => _EpisodeNumber(details, episodes[index]),
       ),
     );
   }

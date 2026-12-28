@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/layout/form_factor.dart';
-import 'package:miru_anime/widgets/anime_card.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 

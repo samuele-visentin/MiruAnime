@@ -2,11 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/painting.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
+import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/sites/account/account_session.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/backend/sites/myanimelist/myanimelist.dart';
+import 'package:miru_anime/logic/online_lists.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Everything that the app keeps on the device.
@@ -22,6 +24,7 @@ class AppData {
   /// aren't in the list of the user. The list and its progress stay.
   Future<void> clearTemporary() async {
     await WatchProgress.forgetExcept(library.savedIDs);
+    await SavedMediaIds.clear();
     await _clearSiteAndImages();
   }
 
@@ -38,6 +41,7 @@ class AppData {
   }
 
   static Future<void> _clearSiteAndImages() async {
+    await OnlineLists.shared.clear();
     AnimeWorldClient.shared = AnimeWorldClient();
     PaintingBinding.instance.imageCache
       ..clear()

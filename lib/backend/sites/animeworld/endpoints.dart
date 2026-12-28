@@ -4,6 +4,7 @@ class AnimeWorldEndPoints {
   static const sitePrefixNoS = 'https://$hostname';
   static const sitePrefixS = '$sitePrefixNoS/';
   static const searchPageUrl = '${sitePrefixS}search?keyword=';
+  static const apiSearch = '${sitePrefixS}api/search/v2?keyword=';
   static const apiComment = '${sitePrefixS}api/comments/anime/get/';
   static const apiEpisode = '${sitePrefixS}api/episode/info?id=';
   static const newest = '${sitePrefixS}newest?page=';

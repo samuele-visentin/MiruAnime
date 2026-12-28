@@ -104,7 +104,12 @@ class TvAnimeLayout extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Episodi', style: context.texts.titleLarge),
+            Text(
+              'Episodi',
+              style: context.texts.titleLarge!.copyWith(
+                color: context.colors.secondary,
+              ),
+            ),
             Text(
               details.episodes.isEmpty
                   ? 'Non ci sono episodi'

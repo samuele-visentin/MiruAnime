@@ -15,6 +15,7 @@ import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/backend/models/news.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/models/upcoming_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/anime_section.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
@@ -35,6 +36,61 @@ class AnimeWorldScraper {
 
   Future<List<Anime>> getSearchList(String title) =>
       _load(AnimeWorldEndPoints.search(title), parseSearch);
+
+  /// The versions of the anime with the given [ids], subbed and dubbed.
+  Future<List<CatalogueAnime>> findAnime(
+    List<String> titles,
+    MediaIds ids,
+  ) async {
+    final found = <String, CatalogueAnime>{};
+    Future<void> search(String title) async {
+      for (final anime in await searchCatalogue(title)) {
+        if (anime.ids.matches(ids)) found[anime.animeID] = anime;
+      }
+    }
+
+    // The site gives only the first results, and the dubbed ones have this name.
+    for (final title in titles) {
+      await search(title);
+      await search('$title (ITA)');
+    }
+    if (found.isEmpty) {
+      // The rest of the title is often written in another way.
+      final short = titles
+          .map((title) => title.split(_titleEnd).first.trim())
+          .toSet()
+          .difference({...titles, ''});
+      for (final title in short) {
+        await search(title);
+      }
+    }
+    return found.values.toList();
+  }
+
+  static final _titleEnd = RegExp(r'[:–-]| Season| \d');
+
+  /// The first results for [title], with their IDs on the other sites.
+  Future<List<CatalogueAnime>> searchCatalogue(String title) async {
+    try {
+      return await _searchCatalogue(title);
+    } catch (_) {
+      // The token expires with the cookies of the site.
+      _client.forgetCsrfToken();
+      return _searchCatalogue(title);
+    }
+  }
+
+  Future<List<CatalogueAnime>> _searchCatalogue(String title) async {
+    final json = await _client.postJson(
+      AnimeWorldEndPoints.apiSearch + Uri.encodeQueryComponent(title),
+      headers: {
+        'CSRF-Token': await _client.csrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
+        'Referer': AnimeWorldEndPoints.sitePrefixS,
+      },
+    );
+    return parseCatalogue(json);
+  }
 
   /// A page of a list of anime, with the number of the last page.
   Future<AnimeGenericData> getGenericPageInfo(String url) =>

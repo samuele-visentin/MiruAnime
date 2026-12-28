@@ -66,8 +66,38 @@ class AnimeWorldClient {
   Future<Map<String, dynamic>> getJson(
     String url, {
     Map<String, String>? headers,
-  }) async {
-    final response = await _send('GET', url, headers);
+  }) async => _decode(await _send('GET', url, headers));
+
+  /// Like [post], for the addresses that answer with JSON.
+  Future<Map<String, dynamic>> postJson(
+    String url, {
+    Map<String, String>? headers,
+  }) async => _decode(await _send('POST', url, headers));
+
+  Future<String>? _csrfToken;
+
+  /// The token that the site wants in the requests that aren't for a page.
+  Future<String> csrfToken() =>
+      _csrfToken ??= _loadCsrfToken().onError((Object error, stackTrace) {
+        _csrfToken = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
+
+  /// Asks the site for another token, if the last one is no longer good.
+  void forgetCsrfToken() => _csrfToken = null;
+
+  static final _csrfMeta = RegExp(
+    r'''<meta[^>]*csrf-token["'][^>]*content=["']([^"']+)''',
+  );
+
+  Future<String> _loadCsrfToken() async {
+    final page = await getPage(AnimeWorldEndPoints.sitePrefixS);
+    final token = _csrfMeta.firstMatch(page.data ?? '')?[1];
+    if (token == null) throw const AnimeWorldException('Pagina senza token');
+    return token;
+  }
+
+  static Map<String, dynamic> _decode(Response<String> response) {
     try {
       final json = jsonDecode(response.data ?? '');
       if (json is Map) return Map<String, dynamic>.from(json);

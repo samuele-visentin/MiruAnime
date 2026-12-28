@@ -7,10 +7,6 @@ import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 
-/// What the episode of a saved anime says to the user.
-String episodeLabel(String? episode) =>
-    episode == null || episode == '-' ? 'Da iniziare' : 'Episodio $episode';
-
 /// The poster of an anime, with its title centered below.
 ///
 /// The episode, if any, comes before the title: in this way, in a row of cards,
@@ -30,6 +26,12 @@ class AnimeCard extends StatelessWidget {
   final bool autofocus;
   final VoidCallback? onFocus;
 
+  /// Opens the page of the anime if null.
+  final VoidCallback? onTap;
+
+  /// Over the bottom of the poster.
+  final Widget? badge;
+
   const AnimeCard({
     super.key,
     required this.anime,
@@ -38,13 +40,15 @@ class AnimeCard extends StatelessWidget {
     this.rank,
     this.autofocus = false,
     this.onFocus,
+    this.onTap,
+    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
     final height = width * posterRatio;
     return Pressable(
-      onTap: () => openAnime(context, anime),
+      onTap: onTap ?? () => openAnime(context, anime),
       onLongPress: () => openPage(context, ViewImage(url: anime.thumbnail)),
       autofocus: autofocus,
       onFocus: onFocus,
@@ -65,6 +69,8 @@ class AnimeCard extends StatelessWidget {
                   ),
                   if (rank case final rank?)
                     Positioned(left: 8, bottom: 8, child: _Rank(rank)),
+                  if (badge case final badge?)
+                    Positioned(left: 6, bottom: 6, child: badge),
                 ],
               ),
             ),

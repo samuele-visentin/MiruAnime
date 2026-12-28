@@ -7,8 +7,8 @@ class AppUpdater {
   static const _latestReleaseUrl =
       'https://api.github.com/repos/samuele-visentin/MiruAnime/releases/latest';
 
-  //TODO change for all version
-  static const _version = 'v1.9';
+  /// The one of this app. It has to be the same as in pubspec.yaml.
+  static const version = 'v2.0.0';
 
   final Dio _dio;
 
@@ -19,7 +19,7 @@ class AppUpdater {
     try {
       final response = await _dio.get<Map<String, dynamic>>(_latestReleaseUrl);
       final latest = response.data?['tag_name'];
-      return latest is String && isNewerVersion(latest, than: _version);
+      return latest is String && isNewerVersion(latest, than: version);
     } on DioException {
       return false;
     }

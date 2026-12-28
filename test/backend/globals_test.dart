@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
@@ -14,6 +16,7 @@ import 'package:miru_anime/backend/sites/animeworld/search_filter.dart';
 import 'package:miru_anime/pages/explore_page/genre.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/backend/updater/app_updater.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,6 +54,15 @@ void main() {
     expect(isNewerVersion('v1.9.1', than: 'v1.9'), isTrue);
     expect(isNewerVersion('v1.9.0', than: 'v1.9'), isFalse);
     expect(isNewerVersion('v1.8', than: 'v1.9'), isFalse);
+  });
+
+  test('the version is the one of the package', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version: (.+)\+',
+      multiLine: true,
+    ).firstMatch(pubspec)![1];
+    expect(AppUpdater.version, 'v$version');
   });
 
   test('the update check does not fail without a connection', () async {
@@ -158,8 +170,10 @@ void main() {
       anime('A', '2026-01-03'),
       anime('c', '2026-01-01'),
     ]).cast<AnimeDatabase>();
-    String sorted(SortType type) =>
-        type.sort(list).map((anime) => anime.title).join();
+    String sorted(SortType type) => type
+        .sort(mergeLists(list, const {}, const {}))
+        .map((anime) => anime.title)
+        .join();
 
     expect(sorted(SortType.recent), 'Abc');
     expect(sorted(SortType.oldest), 'cbA');

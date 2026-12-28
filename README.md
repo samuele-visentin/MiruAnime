@@ -1,37 +1,43 @@
 # MiruAnime
 
-MiruAnime is made with Flutter with the porpoise for viewing sub or dub italian anime.
-The main target of the application is the iOS platform (15.6 or above) but it work with completely fine 
-also with android (Android 7.0 or above).
+MiruAnime is an app made with Flutter to watch anime with Italian subtitles or dubbing. It has a single
+interface, that adapts to the screen:
 
-## Features: 
+| Device | Version |
+|---|---|
+| iPhone and iPad | iOS 15.6 or above |
+| Android phones and tablets | Android 7.0 or above |
+| Android TV | Android 7.0 or above, with the remote control |
 
-Remember that's built with the idea to support only iOS 15.6 or Android 7.0 and above and for reduce 
-the installation space, but if you want to install on old device you can clone build on your own with 
-Xcode or Android Studio and change the target version; Maybe you will need to change some plugin setup.
+## Screenshots
 
-This app support video's download (with .mp4 type, not .m3u8) so if you desire to download video
-you should activate notifications to know about the download status.
-When the download is completed you should find the file on the MiruAnime's folder inside "iPhone" folder on
-iOS Phones or in the Download folder on Android 10 or above or inside the app's folder (org.loli.miruAnime) 
-on "Android" folder if the user has android 8.0, 8.1 or 9.
+| Home | Anime | Details |
+|:---:|:---:|:---:|
+| ![Home](images/home.jpg) | ![Page of an anime](images/anime.jpg) | ![Details of an anime](images/details.jpg) |
+| **Search** | **Settings** | **Black theme** |
+| ![Search](images/explore.jpg) | ![Settings](images/settings.jpg) | ![Home with the black theme](images/home_black.jpg) |
 
-The app has also a built-in database with Objectbox so the user can add anime that he is watching,
-the db contains the last episode watched and if the user has finished it. (But you should only to keep track
-of the anime you currently watching and then save your progress in another app or site, like MyAnimeList,
-because app upgrade might corrupt the db).
+On a tablet:
 
-#### Current features:
+<img src="images/tablet.jpg" alt="Home on a tablet" width="500">
 
-- Support Animeworld (italian website)
-- Download anime if the video is .mp4
-- Internal database
-- Share link of anime
-- Open video with external app or built-in video player
-- Support Anilist and MyAnimeList to save anime progress
-- Anime cast info
+## Features
 
-### Development
+- **Catalogue** of AnimeWorld (an Italian website): rankings, latest episodes, upcoming anime, news, and
+  search by title, genre and many other filters.
+- **Video player** that starts from the best quality, lets you choose another one, and resumes an episode
+  from where you left it. You can also open the videos with another app.
+- **Your list**, on the device: the anime you are watching or have finished, with the last episode.
+- **AniList and MyAnimeList**: log in to see the anime of your lists too, start from the last episode you
+  watched, and update your progress while you watch.
+- **Long anime** divided in groups of episodes, to find the right one quickly.
+- **Plot, characters, comments** and similar anime.
+- **Two themes**, purple and black for AMOLED screens.
+
+The list of the app is only on the device. To keep your progress safe, also log in to AniList or
+MyAnimeList.
+
+## Development
 
 The app needs Flutter 3.50 or above.
 
@@ -53,7 +59,7 @@ The tests that use the database are skipped if the
 [ObjectBox library](https://docs.objectbox.io/getting-started#add-objectbox-to-your-project) isn't
 installed on the computer.
 
-### Release packages
+## Release packages
 
 One command builds the release packages, on macOS, Windows or Linux, and puts them in `dist`:
 
@@ -87,18 +93,7 @@ you build on your computer, you can skip it:
 - for all of them, add a variable named `SKIP_BUILD` with the value `true` in *Settings > Secrets and
   variables > Actions > Variables*. The builds started by hand still work.
 
-### How the app looks like:
- 
-iOS Platform           |  Android Platform  
-:-------------------------:|:-------------------------:
-![](images/IMG_0141.PNG)  |  ![](images/Screenshot_20220327-165248.jpg)
-![](images/IMG_0142.PNG)  |  ![](images/Screenshot_20220327-165456.jpg)
-![](images/IMG_0143.PNG)  |  ![](images/Screenshot_20220327-165518.jpg)
-![](images/IMG_0144.PNG)  |  ![](images/Screenshot_20220327-165544.jpg)
-![](images/IMG_0145.PNG)  |  ![](images/Screenshot_20220327-165528.jpg)
-![](images/IMG_0146.PNG)  |  ![](images/Screenshot_20220327-165625.jpg)
-
-### Disclaimer
+## Disclaimer
 
 This app is made only for fun and for learning flutter and the process of make a mobile application,
 if this app violate some copyrights you should contact me so i can remove this application.

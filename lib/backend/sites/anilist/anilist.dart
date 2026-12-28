@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
 import 'package:miru_anime/backend/globals/media_link.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist_session.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist_status.dart';
 
@@ -39,6 +40,65 @@ class Anilist {
       }, token: token),
     );
   }
+
+  /// The anime in the list of the user.
+  Future<List<TrackedAnime>> getUserList() => session.authorized((token) async {
+    final viewer = await _request('{ Viewer { id } }', {}, token: token);
+    const query = r'''
+    query($user: Int) {
+      MediaListCollection(userId: $user, type: ANIME) {
+        lists {
+          entries {
+            status
+            progress
+            updatedAt
+            media {
+              id
+              idMal
+              title {
+                romaji
+                english
+              }
+              coverImage {
+                large
+              }
+            }
+          }
+        }
+      }
+    }
+    ''';
+    final data = await _request(query, {
+      'user': viewer['Viewer']['id'],
+    }, token: token);
+    // An anime can also be in the lists made by the user.
+    final byId = <int, TrackedAnime>{};
+    for (final list in data['MediaListCollection']['lists'] ?? const []) {
+      for (final entry in list['entries'] ?? const []) {
+        final media = entry['media'];
+        byId[media['id']] = TrackedAnime(
+          ids: MediaIds(anilist: media['id'], myAnimeList: media['idMal']),
+          titles: <String>{
+            ?media['title']['romaji'],
+            ?media['title']['english'],
+          }.toList(),
+          image: media['coverImage']?['large'] ?? '',
+          status: switch (entry['status']) {
+            'COMPLETED' => TrackingStatus.completed,
+            'PLANNING' => TrackingStatus.planning,
+            'PAUSED' => TrackingStatus.paused,
+            'DROPPED' => TrackingStatus.dropped,
+            _ => TrackingStatus.current,
+          },
+          watched: entry['progress'] ?? 0,
+          updated: DateTime.fromMillisecondsSinceEpoch(
+            (entry['updatedAt'] ?? 0) * 1000,
+          ),
+        );
+      }
+    }
+    return byId.values.where((anime) => anime.titles.isNotEmpty).toList();
+  });
 
   /// The most popular characters of the anime at [link].
   Future<List<AnimeCast>> getCastAnime(String? link) async {

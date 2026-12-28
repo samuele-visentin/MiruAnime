@@ -1,4 +1,4 @@
-import 'package:miru_anime/backend/database/anime_saved.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 
 enum SortType {
   recent('Più recente'),
@@ -10,12 +10,12 @@ enum SortType {
   const SortType(this.label);
 
   /// Returns a sorted copy of [list].
-  List<AnimeDatabase> sort(Iterable<AnimeDatabase> list) =>
+  List<ListedAnime> sort(Iterable<ListedAnime> list) =>
       list.toList()..sort(_compare);
 
-  int _compare(AnimeDatabase a, AnimeDatabase b) => switch (this) {
-    recent => b.time.compareTo(a.time),
-    oldest => a.time.compareTo(b.time),
+  int _compare(ListedAnime a, ListedAnime b) => switch (this) {
+    recent => b.updated.compareTo(a.updated),
+    oldest => a.updated.compareTo(b.updated),
     az => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
     za => b.title.toLowerCase().compareTo(a.title.toLowerCase()),
   };

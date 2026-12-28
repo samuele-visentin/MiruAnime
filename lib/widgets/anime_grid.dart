@@ -5,14 +5,20 @@ import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 
 /// A page of anime, with as many columns as they fit.
-class AnimeGrid extends StatelessWidget {
+class AnimeGrid<T extends Anime> extends StatelessWidget {
   static const spacing = 13.0;
 
-  final List<Anime> anime;
+  final List<T> anime;
   final ScrollController? controller;
 
   /// The line above the title of every anime.
-  final String? Function(Anime anime)? episodeOf;
+  final String? Function(T anime)? episodeOf;
+
+  /// What is over the poster of every anime.
+  final Widget Function(T anime)? badgeOf;
+
+  /// Opens the page of the anime if null.
+  final void Function(T anime)? onTap;
   final String emptyText;
 
   const AnimeGrid({
@@ -20,6 +26,8 @@ class AnimeGrid extends StatelessWidget {
     required this.anime,
     this.controller,
     this.episodeOf,
+    this.badgeOf,
+    this.onTap,
     this.emptyText = 'Nessun anime',
   });
 
@@ -59,6 +67,11 @@ class AnimeGrid extends StatelessWidget {
                   anime: item,
                   width: cardWidth,
                   episode: episodeOf?.call(item),
+                  badge: badgeOf?.call(item),
+                  onTap: switch (onTap) {
+                    null => null,
+                    final onTap => () => onTap(item),
+                  },
                   autofocus: formFactor.isTv && row == 0 && column == 0,
                 ),
             ],

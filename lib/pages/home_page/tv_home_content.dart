@@ -7,7 +7,7 @@ import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/home_page/home_content.dart';
 import 'package:miru_anime/pages/home_page/recommended_anime.dart';
-import 'package:miru_anime/widgets/anime_card.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 import 'package:miru_anime/widgets/backdrop.dart';
 

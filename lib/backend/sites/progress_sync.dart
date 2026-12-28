@@ -1,10 +1,11 @@
-import 'package:miru_anime/backend/globals/media_link.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist_status.dart';
 import 'package:miru_anime/backend/sites/myanimelist/mal_status.dart';
 import 'package:miru_anime/backend/sites/myanimelist/myanimelist.dart';
+import 'package:miru_anime/logic/online_lists.dart';
 
 /// The number of an episode: `"12"` -> 12, `"12-13"` -> 13.
 int? episodeNumber(String title) => int.tryParse(title.split('-').last.trim());
@@ -16,11 +17,22 @@ int? episodeNumber(String title) => int.tryParse(title.split('-').last.trim());
 class ProgressSync {
   const ProgressSync();
 
-  Future<List<String>> planned(AnimeWorldSpecificAnime anime) =>
-      _update(anime, AnilistStatus.planning, MalStatus.planning);
+  /// What the user already did on a site doesn't go back to "planned".
+  Future<List<String>> planned(AnimeWorldSpecificAnime anime) => _update(
+    anime,
+    AnilistStatus.planning,
+    MalStatus.planning,
+    isAllowed: (status) => status == null,
+  );
 
-  Future<List<String>> paused(AnimeWorldSpecificAnime anime) =>
-      _update(anime, AnilistStatus.paused, MalStatus.paused);
+  /// An anime that is finished, or that was abandoned, stays so.
+  Future<List<String>> paused(AnimeWorldSpecificAnime anime) => _update(
+    anime,
+    AnilistStatus.paused,
+    MalStatus.paused,
+    isAllowed: (status) =>
+        status != TrackingStatus.completed && status != TrackingStatus.dropped,
+  );
 
   Future<List<String>> watched(
     AnimeWorldSpecificAnime anime,
@@ -40,11 +52,17 @@ class ProgressSync {
     AnilistStatus anilistStatus,
     MalStatus malStatus, {
     int? progress,
+    bool Function(TrackingStatus? status)? isAllowed,
   }) async {
-    final anilistId = mediaIdFromLink(anime.anilistLink);
-    final malId = mediaIdFromLink(anime.myanimelistLink);
+    final ids = anime.mediaIds;
+    final MediaIds(anilist: anilistId, myAnimeList: malId) = ids;
+    final tracked = OnlineLists.shared.find(ids);
+    bool canUpdate(AnimeSource source) =>
+        isAllowed?.call(tracked[source]?.status) ?? true;
     final failures = await Future.wait([
-      if (Anilist.isLogged && anilistId != null)
+      if (Anilist.isLogged &&
+          anilistId != null &&
+          canUpdate(AnimeSource.anilist))
         _failure(
           'AniList',
           Anilist().updateUserDataAnimeStatus(
@@ -53,7 +71,9 @@ class ProgressSync {
             progress: progress,
           ),
         ),
-      if (MyAnimeList.isLogged && malId != null)
+      if (MyAnimeList.isLogged &&
+          malId != null &&
+          canUpdate(AnimeSource.myAnimeList))
         _failure(
           'MyAnimeList',
           MyAnimeList().updateUserList(

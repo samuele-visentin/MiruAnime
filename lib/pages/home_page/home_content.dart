@@ -6,6 +6,7 @@ import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/pages/home_page/featured_anime.dart';
 import 'package:miru_anime/pages/home_page/recommended_anime.dart';
 import 'package:miru_anime/utils/navigation.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 import 'package:miru_anime/widgets/cover_image.dart';

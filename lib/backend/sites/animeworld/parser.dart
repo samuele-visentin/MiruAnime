@@ -7,6 +7,7 @@ import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/backend/models/news.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/models/upcoming_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/anime_section.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
@@ -393,3 +394,22 @@ extension on Node {
   String? attr(String selector, String name) =>
       _query(selector)?.attributes[name];
 }
+
+/// The anime in the answer of the search of the site.
+List<CatalogueAnime> parseCatalogue(Map<String, dynamic> json) => [
+  for (final anime in json['animes'] ?? const [])
+    if (anime case {
+      'identifier': final String id,
+      'link': final String slug,
+      'name': final String title,
+    })
+      CatalogueAnime(
+        animeID: id,
+        title: title,
+        link: AnimeWorldEndPoints.resolve('/play/$slug.$id'),
+        ids: MediaIds(
+          anilist: int.tryParse('${anime['anilistId']}'),
+          myAnimeList: int.tryParse('${anime['malId']}'),
+        ),
+      ),
+];
