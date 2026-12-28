@@ -70,8 +70,15 @@ No certificate is needed:
   AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
   your iPhone.
 
-The other options are in `dart run tool/build.dart --help`. The *Build* workflow on GitHub runs the same
-command for both systems: start it from the *Actions* tab and download the packages from the run.
+The other options are in `dart run tool/build.dart --help`.
+
+The *Build* workflow on GitHub runs the same command for both systems, on pull requests and `v*` tags.
+You can also start it from the *Actions* tab. The packages are at the bottom of the page of the run. If
+you build on your computer, you can skip it:
+
+- for one push, write `[skip ci]` in the message of its last commit;
+- for all of them, add a variable named `SKIP_BUILD` with the value `true` in *Settings > Secrets and
+  variables > Actions > Variables*. The builds started by hand still work.
 
 ### How the app looks like:
  

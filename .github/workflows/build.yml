@@ -27,6 +27,9 @@ env:
 jobs:
   build:
     name: ${{ matrix.target }}
+    # The SKIP_BUILD variable of the repository turns off the automatic builds, for who builds
+    # on a computer. A build started by hand always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.SKIP_BUILD != 'true'
     strategy:
       fail-fast: false
       matrix:
