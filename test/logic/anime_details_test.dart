@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/backend/database/store.dart';
+import 'package:miru_anime/backend/globals/http_client.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/logic/anime_details.dart';
 
 import '../support/app.dart';
+import '../support/fake_http.dart';
 import '../support/objectbox.dart';
 
 class _FakeSync implements ProgressSync {
@@ -99,6 +101,27 @@ void main() {
 
     expect(details.server, other);
     expect(details.nextToWatch!.title, '1');
+  });
+
+  test('shows the images of the episodes that have one', () async {
+    setUpApp(defaultSite, {'Episode 1': 'image'});
+    final other = create();
+    addTearDown(other.dispose);
+    await other.load();
+    await wait();
+
+    expect(other.episodes.map(other.imageOf), ['image', null]);
+  });
+
+  test('without images the episodes are still there', () async {
+    sharedDio.httpClientAdapter = FakeHttp((_) => throw Exception('offline'));
+    final other = create();
+    addTearDown(other.dispose);
+    await other.load();
+    await wait();
+
+    expect(other.error, isNull);
+    expect(other.episodes.map(other.imageOf), [null, null]);
   });
 
   test('tells which sites were not updated', () async {

@@ -40,6 +40,7 @@ class AnimeDetails extends ChangeNotifier {
   StreamSubscription<AnimeDatabase?>? _subscription;
   final _comments = <String, Future<List<UserComment>>>{};
   Future<List<AnimeCast>>? _cast;
+  Map<int, String> _episodeImages = const {};
 
   /// Null until the address of the random anime is known.
   String? get url => _url;
@@ -65,6 +66,13 @@ class AnimeDetails extends ChangeNotifier {
   /// The episode to start from.
   AnimeWorldEpisode? get nextToWatch => lastWatched ?? episodes.firstOrNull;
 
+  /// The image of [episode], or null if there is none.
+  String? imageOf(AnimeWorldEpisode episode) {
+    // Otherwise the two sites may count the episodes in different ways.
+    final startsFromOne = int.tryParse(episodes.firstOrNull?.title ?? '') == 1;
+    return startsFromOne ? _episodeImages[int.tryParse(episode.title)] : null;
+  }
+
   Future<void> load() async {
     _error = null;
     _notify();
@@ -78,10 +86,20 @@ class AnimeDetails extends ChangeNotifier {
         _saved = saved;
         _notify();
       });
+      _loadEpisodeImages(anime);
     } catch (error) {
       _error = error;
     }
     _notify();
+  }
+
+  Future<void> _loadEpisodeImages(AnimeWorldSpecificAnime anime) async {
+    try {
+      _episodeImages = await Anilist().getEpisodeImages(anime.anilistLink);
+      _notify();
+    } catch (_) {
+      // The episodes are shown without images.
+    }
   }
 
   void selectServer(AnimeWorldServer server) {

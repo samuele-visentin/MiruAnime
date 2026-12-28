@@ -5,6 +5,7 @@ import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/anime_details.dart';
 import 'package:miru_anime/pages/anime_page/episode_actions.dart';
 import 'package:miru_anime/widgets/app_button.dart';
+import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 
 /// The button to change server, hidden if there is nothing to choose.
@@ -54,7 +55,7 @@ class SliverEpisodes extends StatelessWidget {
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
               crossAxisSpacing: 28,
-              mainAxisExtent: 58,
+              mainAxisExtent: 68,
             ),
             itemCount: episodes.length,
             itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
@@ -91,7 +92,10 @@ class _EpisodeLine extends StatelessWidget {
                 height: double.infinity,
                 child: Row(
                   children: [
-                    Icon(Icons.play_arrow_rounded, color: color, size: 22),
+                    if (details.imageOf(episode) case final image?)
+                      _EpisodeImage(image)
+                    else
+                      Icon(Icons.play_arrow_rounded, color: color, size: 22),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
@@ -133,6 +137,40 @@ class _EpisodeLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The image of an episode, that starts it.
+class _EpisodeImage extends StatelessWidget {
+  static const _width = 92.0;
+  static const _height = 52.0;
+
+  final String url;
+  const _EpisodeImage(this.url);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        CoverImage(url: url, width: _width, height: _height, radius: 8),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: 0.75),
+            shape: BoxShape.circle,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: Icon(
+              Icons.play_arrow_rounded,
+              color: colors.onSurface,
+              size: 20,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -179,31 +217,59 @@ class _EpisodeNumber extends StatelessWidget {
       onTap: () => details.play(context, episode),
       onLongPress: () => details.showActions(context, episode),
       radius: _radius,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainer,
-          borderRadius: BorderRadius.circular(_radius),
-          border: Border.all(color: colors.outline),
-        ),
-        child: FittedBox(
-          alignment: Alignment.centerLeft,
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isLast ? 'Ultimo visto' : 'Episodio',
-                style: texts.labelMedium!.copyWith(color: color),
-              ),
-              Text(
-                episode.title,
-                style: texts.headlineSmall!.copyWith(color: color),
-              ),
-            ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainer,
+              borderRadius: BorderRadius.circular(_radius),
+              border: Border.all(color: colors.outline),
+            ),
           ),
-        ),
+          if (details.imageOf(episode) case final image?) ...[
+            CoverImage(
+              url: image,
+              width: double.infinity,
+              height: double.infinity,
+              radius: _radius,
+            ),
+            // Keeps the number readable over any image.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(_radius),
+                gradient: LinearGradient(
+                  colors: [
+                    colors.surface.withValues(alpha: 0.9),
+                    colors.surface.withValues(alpha: 0.2),
+                  ],
+                  stops: const [0.4, 1],
+                ),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isLast ? 'Ultimo visto' : 'Episodio',
+                    style: texts.labelMedium!.copyWith(color: color),
+                  ),
+                  Text(
+                    episode.title,
+                    style: texts.headlineSmall!.copyWith(color: color),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

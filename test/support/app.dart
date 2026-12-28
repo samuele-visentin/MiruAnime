@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -34,12 +36,22 @@ String defaultSite(Uri uri) => switch (uri.path) {
   _ => listPage(['Primo', 'Secondo']),
 };
 
-/// Prepares an empty database and a fake site for the next test.
-void setUpApp([String Function(Uri uri) site = defaultSite]) {
+/// Prepares an empty database and a fake site for the next test. AniList has the
+/// given [episodeImages], by title of the episode.
+void setUpApp([
+  String Function(Uri uri) site = defaultSite,
+  Map<String, String> episodeImages = const {},
+]) {
   ObjectBox.store = openTestStore();
   SharedPreferences.setMockInitialValues({});
   CachedNetworkImageProvider.defaultCacheManager = _NoImages();
-  sharedDio.httpClientAdapter = FakeHttp((_) => json('{"tag_name": "v1.0"}'));
+  sharedDio.httpClientAdapter = FakeHttp(
+    (request) => json(
+      request.uri.host == 'graphql.anilist.co'
+          ? streamingEpisodes(episodeImages)
+          : '{"tag_name": "v1.0"}',
+    ),
+  );
   AnimeWorldClient.shared = AnimeWorldClient(
     dio: FakeHttp(
       (request) => request.uri.path == '/random'
@@ -48,6 +60,18 @@ void setUpApp([String Function(Uri uri) site = defaultSite]) {
     ).createDio(),
   );
 }
+
+/// The answer of AniList with the images of the episodes.
+String streamingEpisodes(Map<String, String> images) => jsonEncode({
+  'data': {
+    'Media': {
+      'streamingEpisodes': [
+        for (final MapEntry(key: title, value: image) in images.entries)
+          {'title': title, 'thumbnail': image, 'site': 'Crunchyroll'},
+      ],
+    },
+  },
+});
 
 extension AppTester on WidgetTester {
   /// Lets the requests and the isolates finish.
