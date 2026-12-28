@@ -12,7 +12,7 @@ import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
 import 'package:miru_anime/widgets/paged_list_view.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 import 'package:miru_anime/widgets/skeleton.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:miru_anime/widgets/web_link.dart';
 
 class NewsPage extends StatefulWidget {
   const NewsPage({super.key});
@@ -77,7 +77,7 @@ class _NewsCard extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     return Pressable.outlined(
-      onTap: () => launchUrl(Uri.parse(news.url)),
+      onTap: () => openWebLink(news.url),
       onLongPress: () => openPage(context, ViewImage(url: news.img)),
       autofocus: autofocus,
       radius: _radius,

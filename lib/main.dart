@@ -15,15 +15,16 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The sessions need the client IDs.
+  await dotenv.load(isOptional: true);
   final (theme, _) = await (
     AppSettings.initializeTheme(),
     Future.wait([
       ObjectBox.init(),
-      Anilist.getSetting(),
-      MyAnimeList.getSetting(),
+      Anilist.session.load(),
+      MyAnimeList.session.load(),
       CustomPlayer.getSetting(),
       Device.init(),
-      dotenv.load(isOptional: true),
     ]),
   ).wait;
   Device.setOrientations();

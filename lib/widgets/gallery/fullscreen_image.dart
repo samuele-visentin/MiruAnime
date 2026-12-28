@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:miru_anime/widgets/web_link.dart';
 
 class ViewImage extends StatelessWidget {
   final String url;
@@ -16,7 +16,7 @@ class ViewImage extends StatelessWidget {
       title: title,
       showsBack: true,
       builder: (context) => GestureDetector(
-        onLongPress: () => launchUrl(Uri.parse(url)),
+        onLongPress: () => openWebLink(url),
         child: PhotoView(
           filterQuality: FilterQuality.high,
           backgroundDecoration: BoxDecoration(color: context.colors.surface),

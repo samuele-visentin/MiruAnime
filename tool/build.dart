@@ -34,7 +34,7 @@ Future<void> _build(BuildOptions options) async {
   final targets = options.targetsFor(isMacOS: Platform.isMacOS);
   final version = readVersion(File('pubspec.yaml').readAsStringSync());
 
-  _createEnvFile();
+  _prepareEnvFile();
   await _run('flutter', ['pub', 'get']);
   if (options.runTests) {
     await _run('flutter', ['analyze']);
@@ -58,13 +58,16 @@ Future<void> _build(BuildOptions options) async {
 }
 
 /// The app doesn't build without the `.env` file, because it is an asset.
-void _createEnvFile() {
-  if (File('.env').existsSync()) return;
-  File('.env.example').copySync('.env');
-  stdout.writeln(
-    'Created .env from .env.example: '
-    'write your AniList and MyAnimeList keys in it to use those sites.',
-  );
+void _prepareEnvFile() {
+  final file = File('.env');
+  if (!file.existsSync()) File('.env.example').copySync('.env');
+  final missing = missingClientIds(file.readAsStringSync());
+  if (missing.isNotEmpty) {
+    stdout.writeln(
+      'Warning: ${missing.join(' and ')} missing in .env: the app will not be '
+      'able to log in there.',
+    );
+  }
 }
 
 Future<List<File>> _buildAndroid(BuildOptions options, String version) async {

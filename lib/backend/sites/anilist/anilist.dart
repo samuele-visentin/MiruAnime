@@ -1,12 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:miru_anime/backend/database/app_settings.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
 import 'package:miru_anime/backend/globals/media_link.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
-import 'package:miru_anime/backend/sites/anilist/anilist_client.dart';
+import 'package:miru_anime/backend/sites/anilist/anilist_session.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist_status.dart';
-import 'package:oauth2_client/oauth2_helper.dart';
 
 class Anilist {
   static const _url = 'https://graphql.anilist.co/';
@@ -15,46 +12,12 @@ class Anilist {
   /// avoids dozens of requests for the longest series.
   static const _maxCastPages = 4;
 
-  static var isLogged = false;
+  static var session = AnilistSession();
+  static bool get isLogged => session.isLogged;
 
   final Dio _dio;
 
   Anilist({Dio? dio}) : _dio = dio ?? sharedDio;
-
-  static Future<void> getSetting() async {
-    isLogged = await AppSettings.readBool(AppSettings.anilistSetting);
-  }
-
-  OAuth2Helper _createHelper() => OAuth2Helper(
-    AnilistClient(customUriScheme: 'miruanime'),
-    clientId: dotenv.get('ANILIST_ID'),
-    clientSecret: dotenv.get('ANILIST_SECRET'),
-    grantType: OAuth2Helper.implicitGrant,
-    enablePKCE: false,
-    enableState: true,
-    accessTokenHeaders: {
-      Headers.acceptHeader: Headers.jsonContentType,
-      Headers.contentTypeHeader: Headers.jsonContentType,
-    },
-  );
-
-  Future<void> logIn() async {
-    await _getToken();
-    isLogged = true;
-    await AppSettings.saveBool(AppSettings.anilistSetting, true);
-  }
-
-  Future<void> logOut() async {
-    isLogged = false;
-    await AppSettings.saveBool(AppSettings.anilistSetting, false);
-    await _createHelper().removeAllTokens();
-  }
-
-  Future<String> _getToken() async {
-    final token = (await _createHelper().getToken()).accessToken;
-    if (token == null) throw Exception('Failed to get token');
-    return token;
-  }
 
   Future<void> updateUserDataAnimeStatus({
     required int id,
@@ -68,11 +31,13 @@ class Anilist {
       }
     }
     ''';
-    await _request(query, {
-      'mediaId': id,
-      'status': status.value,
-      'progress': ?progress,
-    }, token: await _getToken());
+    await session.authorized(
+      (token) => _request(query, {
+        'mediaId': id,
+        'status': status.value,
+        'progress': ?progress,
+      }, token: token),
+    );
   }
 
   /// The most popular characters of the anime at [link].

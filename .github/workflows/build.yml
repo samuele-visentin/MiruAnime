@@ -58,14 +58,13 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
-      # Without the secrets, the script uses the example keys. They are left out of
-      # pull requests, because the keys end up inside the packages.
-      - name: Write the keys of AniList and MyAnimeList
+      # Without the secrets, the script uses the example IDs, and the packages can't log
+      # in. Pull requests don't need them.
+      - name: Write the client IDs of AniList and MyAnimeList
         if: github.event_name != 'pull_request' && env.ANILIST_ID != ''
         env:
-          ANILIST_SECRET: ${{ secrets.ANILIST_SECRET }}
           MAL_ID: ${{ secrets.MAL_ID }}
-        run: printf 'ANILIST_ID=%s\nANILIST_SECRET=%s\nMAL_ID=%s\n' "$ANILIST_ID" "$ANILIST_SECRET" "$MAL_ID" > .env
+        run: printf 'ANILIST_ID=%s\nMAL_ID=%s\n' "$ANILIST_ID" "$MAL_ID" > .env
 
       - name: Build
         run: >-

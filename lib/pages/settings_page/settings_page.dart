@@ -4,6 +4,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
+import 'package:miru_anime/backend/sites/account/account_session.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/myanimelist/myanimelist.dart';
 import 'package:miru_anime/layout/form_factor.dart';
@@ -67,15 +68,15 @@ class _SettingsPageState extends State<SettingsPage> {
             name: 'AniList',
             logo: 'assets/images/AniList_logo.png',
             isLogged: () => Anilist.isLogged,
-            logIn: () => Anilist().logIn(),
-            logOut: () => Anilist().logOut(),
+            logIn: () => Anilist.session.logIn(),
+            logOut: () => Anilist.session.logOut(),
           ),
           _AccountSetting(
             name: 'MyAnimeList',
             logo: 'assets/images/MyAnimeList_Logo.png',
             isLogged: () => MyAnimeList.isLogged,
-            logIn: () => MyAnimeList().logIn(),
-            logOut: () => MyAnimeList().logOut(),
+            logIn: () => MyAnimeList.session.logIn(),
+            logOut: () => MyAnimeList.session.logOut(),
           ),
           const SizedBox(height: 4),
           Text(
@@ -161,9 +162,11 @@ class _AccountSettingState extends State<_AccountSetting> {
   Future<void> _logIn() async {
     try {
       await widget.logIn();
-    } catch (_) {
+    } catch (error) {
       Fluttertoast.showToast(
-        msg: 'Accesso a ${widget.name} non riuscito',
+        msg: error is AccountException
+            ? error.message
+            : 'Accesso a ${widget.name} non riuscito',
         toastLength: Toast.LENGTH_LONG,
       );
       return;

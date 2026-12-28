@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/updater/app_updater.dart';
 import 'package:miru_anime/widgets/dropdown_alert.dart';
-import 'package:url_launcher/url_launcher_string.dart';
+import 'package:miru_anime/widgets/web_link.dart';
 
 /// Tells the user that there is a new version of the app.
 abstract final class UpdaterWidget {
@@ -12,10 +12,8 @@ abstract final class UpdaterWidget {
       'versione corrente';
 
   static void _openGitHub(BuildContext context) {
-    launchUrlString(
-      AppUpdater.releasesUrl,
-      mode: LaunchMode.externalApplication,
-    );
+    // The package is downloaded by the browser of the system.
+    openWebLink(AppUpdater.releasesUrl, inBrowser: true);
     Navigator.of(context).pop();
   }
 
