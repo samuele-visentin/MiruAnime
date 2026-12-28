@@ -10,6 +10,7 @@ import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
+import 'package:miru_anime/widgets/fixed_image_view.dart';
 import 'package:miru_anime/widgets/gallery/fullscreen_image.dart';
 import 'package:miru_anime/widgets/horizontal_strip.dart';
 import 'package:miru_anime/widgets/pressable.dart';
@@ -56,11 +57,12 @@ class _HomeContentState extends State<HomeContent> {
     final rankings = page.topAnime.take(_rankings.length).toList();
     final index = _ranking < rankings.length ? _ranking : 0;
     final top = rankings.elementAtOrNull(index) ?? const <Anime>[];
-    return ListView(
+    final first = top.firstOrNull;
+    final list = ListView(
       key: const PageStorageKey('home'),
       padding: EdgeInsets.only(bottom: context.pagePadding.bottom),
       children: [
-        FeaturedAnime(top.firstOrNull, label: _rankings[index].$2),
+        FeaturedAnime(first, label: _rankings[index].$2),
         if (widget.ongoing.isNotEmpty) _ContinueWatching(widget.ongoing),
         if (rankings.isNotEmpty)
           _TopAnime(
@@ -76,6 +78,12 @@ class _HomeContentState extends State<HomeContent> {
         for (final (title, anime) in homeSections(page))
           AnimeRow(title: title, anime: anime),
       ],
+    );
+    if (first == null) return list;
+    return FixedImageView(
+      image: FeaturedImage(first),
+      imageHeight: FeaturedAnime.heightOf(context),
+      child: list,
     );
   }
 }

@@ -90,7 +90,7 @@ class _HomePageState extends State<HomePage> {
                 onRefresh: _load,
                 child: StatusBarEdge(
                   // The image at the top can stay under the status bar.
-                  threshold: 120,
+                  threshold: FeaturedAnime.titleOffset,
                   child: HomeContent(page: page, ongoing: ongoing),
                 ),
               );
