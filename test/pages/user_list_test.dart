@@ -93,16 +93,16 @@ void main() {
         findsOne,
       );
 
-      await tester.tapAndSettle(find.text('Locale'));
+      await tester.tapAndSettle(slidingTab('Locale'));
       expect(find.text('Salvato'), findsOneWidget);
       expect(find.text('Solo AniList'), findsNothing);
 
-      await tester.tapAndSettle(find.text('AniList'));
+      await tester.tapAndSettle(slidingTab('AniList'));
       expect(find.text('Salvato'), findsNothing);
       expect(find.text('Solo AniList'), findsOneWidget);
 
-      await tester.tapAndSettle(find.text('Tutti'));
-      await tester.tapAndSettle(find.text('Finiti'));
+      await tester.tapAndSettle(slidingTab('Tutti'));
+      await tester.tapAndSettle(slidingTab('Finiti'));
       expect(find.text('Visto'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -114,7 +114,7 @@ void main() {
 
     expect(find.text('Salvato'), findsOneWidget);
     expect(find.text('Episodio 2'), findsOneWidget);
-    expect(find.text('Tutti'), findsNothing);
+    expect(slidingTab('Tutti'), findsNothing);
     expect(find.text('Solo AniList'), findsNothing);
   });
 

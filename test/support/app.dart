@@ -13,6 +13,8 @@ import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/episode_catalogue.dart';
 import 'package:miru_anime/main.dart';
+import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/widgets/sliding_tabs.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +26,15 @@ import 'site_pages.dart';
 const phone = Size(390, 844);
 const tablet = Size(1180, 820);
 const television = Size(960, 540);
+
+/// One of the tabs that can be slid. Its text is drawn twice, so it can't be
+/// found by that.
+Finder slidingTab(String label) => find.descendant(
+  of: find.byType(SlidingTabs),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Pressable && widget.semanticLabel == label,
+  ),
+);
 
 /// The content of a page of the fake site, by address.
 String defaultSite(Uri uri) => switch (uri.path) {

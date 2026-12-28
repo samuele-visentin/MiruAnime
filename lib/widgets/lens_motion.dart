@@ -4,7 +4,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Moves the lens that shows the selected tab, as if it was a drop of glass.
+/// Moves the lens that shows the selected tab.
 ///
 /// The target can change at any time, also at every frame: the lens keeps its
 /// speed, so that it never jumps.
@@ -30,6 +30,9 @@ class LensMotion extends ChangeNotifier {
   /// Whether the lens goes to its place at once, without moving.
   bool isStill = false;
 
+  /// Whether the lens is a drop of glass, or else a shape that never changes.
+  bool isLiquid = true;
+
   LensMotion(TickerProvider vsync) {
     _ticker = vsync.createTicker(_onTick);
   }
@@ -52,14 +55,16 @@ class LensMotion extends ChangeNotifier {
   }
 
   set isLifted(bool isLifted) {
-    _lift.target = isLifted && !isStill ? 1 : 0;
+    _lift.target = isLifted && isLiquid && !isStill ? 1 : 0;
     _start();
   }
 
   /// The lens in a row of [count] tabs. It gets longer and thinner with speed.
   Rect rectIn(Size size, int count) {
     final tabWidth = size.width / count;
-    final stretch = min(_position.velocity.abs() * 0.018, 0.22);
+    final stretch = isLiquid
+        ? min(_position.velocity.abs() * 0.018, 0.22)
+        : 0.0;
     final scale = max(_size.value, 0.0);
     return Rect.fromCenter(
       center: Offset((position + 0.5) * tabWidth, size.height / 2),

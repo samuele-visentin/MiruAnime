@@ -104,7 +104,7 @@ class ResumeButton extends StatelessWidget {
       icon: Icons.play_arrow_rounded,
       style: AppButtonStyle.primary,
       autofocus: FormFactor.of(context).isTv,
-      onTap: () => details.play(context, episode),
+      onTap: () => details.open(context, episode),
     );
   }
 }

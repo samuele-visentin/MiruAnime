@@ -40,7 +40,7 @@ void main() {
         ('Settimana', 'week', 'Primo nella top della settimana'),
         ('Mese', 'month', 'Primo nella top del mese'),
       ]) {
-        await tester.tap(find.text(tab));
+        await tester.tap(slidingTab(tab));
         await tester.pumpAndSettle();
         Finder inside(Type type, String text) =>
             find.descendant(of: find.byType(type), matching: find.text(text));

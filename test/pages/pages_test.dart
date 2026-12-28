@@ -9,6 +9,8 @@ import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
+import 'package:miru_anime/navigation/app_tab.dart';
+import 'package:miru_anime/widgets/pressable.dart';
 import 'package:provider/provider.dart';
 
 import '../support/app.dart';
@@ -23,7 +25,14 @@ void main() {
 
   setUp(setUpApp);
 
-  Finder tab(IconData icon) => find.byIcon(icon).last;
+  /// A main page in the bar at the bottom.
+  Finder tab(IconData icon) {
+    final label = AppTab.values.firstWhere((tab) => tab.icon == icon).label;
+    return find.byWidgetPredicate(
+      (widget) => widget is Pressable && widget.semanticLabel == label,
+    );
+  }
+
   Future<void> openExplore(WidgetTester tester) =>
       tester.tapAndSettle(tab(Icons.search_rounded));
   void goBack(WidgetTester tester) =>
@@ -69,7 +78,7 @@ void main() {
     testWidgets('shows another ranking', (tester) async {
       await tester.openApp();
       expect(find.text('day-1'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Mese'));
+      await tester.tapAndSettle(slidingTab('Mese'));
 
       expect(find.text('day-1'), findsNothing);
       expect(find.text('month-1'), findsOneWidget);
@@ -173,18 +182,18 @@ void main() {
 
       await tester.tapAndSettle(tab(Icons.bookmark_border_rounded));
       expect(find.text('Titolo'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Finiti'));
+      await tester.tapAndSettle(slidingTab('Finiti'));
       expect(find.text('Titolo'), findsNothing);
     });
 
     testWidgets('shows its details and the similar ones', (tester) async {
       await tester.openApp();
       await tester.tapAndSettle(find.text('day-1').last);
-      await tester.tapAndSettle(find.text('Dettagli'));
+      await tester.tapAndSettle(slidingTab('Dettagli'));
       expect(find.text('Una lunga storia'), findsOneWidget);
       expect(find.text('24 min/ep'), findsOneWidget);
 
-      await tester.tapAndSettle(find.text('Simili'));
+      await tester.tapAndSettle(slidingTab('Simili'));
       expect(find.text('simile'), findsOneWidget);
       expect(find.text('correlato'), findsOneWidget);
     });
@@ -231,9 +240,9 @@ void main() {
   testWidgets('the theme changes from the options', (tester) async {
     await tester.openApp();
     await tester.tapAndSettle(tab(Icons.tune_rounded));
-    await tester.tapAndSettle(find.text('Nero AMOLED'));
+    await tester.tapAndSettle(slidingTab('Nero AMOLED'));
 
-    final context = tester.element(find.text('Nero AMOLED'));
+    final context = tester.element(slidingTab('Nero AMOLED'));
     expect(context.read<AppTheme>().type, TypeTheme.amoled);
     expect(context.colors.surface, Colors.black);
   });

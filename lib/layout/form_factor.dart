@@ -76,12 +76,16 @@ abstract final class Device {
   static Future<void> setOrientations() =>
       SystemChrome.setPreferredOrientations(orientations);
 
-  static List<DeviceOrientation> get orientations {
-    final view = PlatformDispatcher.instance.implicitView;
-    if (view == null) return DeviceOrientation.values;
-    return orientationsFor(
-      FormFactor.forSize(view.physicalSize / view.devicePixelRatio),
-    );
+  static List<DeviceOrientation> get orientations => switch (formFactor) {
+    null => DeviceOrientation.values,
+    final formFactor => orientationsFor(formFactor),
+  };
+
+  /// Null if there is no screen.
+  static FormFactor? get formFactor {
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    if (view == null) return null;
+    return FormFactor.forSize(view.physicalSize / view.devicePixelRatio);
   }
 
   static List<DeviceOrientation> orientationsFor(FormFactor formFactor) =>

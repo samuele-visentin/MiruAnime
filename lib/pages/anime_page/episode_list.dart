@@ -101,7 +101,7 @@ class _EpisodeLine extends StatelessWidget {
         children: [
           Expanded(
             child: Pressable.outlined(
-              onTap: () => details.play(context, episode),
+              onTap: () => details.open(context, episode),
               onLongPress: () => details.showActions(context, episode),
               radius: 8,
               child: SizedBox(
@@ -141,11 +141,13 @@ class _EpisodeLine extends StatelessWidget {
             ),
           ),
           AppIconButton(
-            icon: Icons.open_in_new_rounded,
-            label: 'Apri l\'episodio ${episode.title} con un\'altra app',
+            icon: EpisodeActions.elsewhereIcon,
+            label: EpisodeActions.prefersOutside
+                ? 'Guarda l\'episodio ${episode.title} in questa app'
+                : 'Apri l\'episodio ${episode.title} con un\'altra app',
             style: AppIconButtonStyle.plain,
             color: colors.onSurfaceVariant,
-            onTap: () => details.playOutside(episode),
+            onTap: () => details.openElsewhere(context, episode),
           ),
           AppIconButton(
             icon: Icons.chat_bubble_outline_rounded,
@@ -243,7 +245,7 @@ class _EpisodeNumber extends StatelessWidget {
     final isLast = episode == details.lastWatched;
     final color = isLast ? colors.secondary : colors.onSurface;
     return Pressable.outlined(
-      onTap: () => details.play(context, episode),
+      onTap: () => details.open(context, episode),
       onLongPress: () => details.showActions(context, episode),
       radius: _radius,
       child: Stack(

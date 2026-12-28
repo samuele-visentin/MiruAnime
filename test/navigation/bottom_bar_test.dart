@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/navigation/bottom_bar.dart';
-import 'package:miru_anime/navigation/lens_motion.dart';
-import 'package:miru_anime/navigation/liquid_tabs.dart';
+import 'package:miru_anime/widgets/lens_motion.dart';
 import 'package:provider/provider.dart';
 
 import '../support/app.dart';
@@ -64,6 +63,23 @@ void main() {
       motion.isLifted = false;
       await tester.pumpAndSettle();
       expect(motion.rectIn(size, 3).height, 50);
+    });
+
+    testWidgets('keeps its shape if it is not liquid', (tester) async {
+      create(tester);
+      await tester.pumpAndSettle();
+      motion
+        ..isLiquid = false
+        ..isLifted = true
+        ..moveTo(2);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(motion.rectIn(size, 3).width, closeTo(100, 0.01));
+        expect(motion.rectIn(size, 3).height, closeTo(50, 0.01));
+      }
+      expect(motion.position, greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(motion.position, 2);
     });
 
     testWidgets('can go to its place without moving', (tester) async {
@@ -238,10 +254,13 @@ void main() {
       expect(current.value, AppTab.list);
     });
 
-    testWidgets('on Android there is no slide', (tester) async {
+    testWidgets('on Android it slides too, with a lens that never lifts', (
+      tester,
+    ) async {
       await show(tester, platform: TargetPlatform.android);
-      expect(find.byType(LiquidTabs), findsNothing);
-      await tester.tap(find.text('Opzioni'));
+      final gesture = await slide(tester, AppTab.home, AppTab.settings);
+      await tester.pumpAndSettle();
+      await gesture.up();
       await tester.pumpAndSettle();
       expect(current.value, AppTab.settings);
     });
