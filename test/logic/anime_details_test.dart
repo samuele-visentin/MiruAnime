@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/backend/database/store.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
@@ -103,39 +104,26 @@ void main() {
     expect(details.nextToWatch!.title, '1');
   });
 
-  test('shows the images of the episodes that have one', () async {
-    setUpApp(defaultSite, {'Episode 1': 'image'});
+  test('shows the titles and the images of the episodes', () async {
+    setUpApp(defaultSite, {
+      for (var i = 1; i < 12; i++) i: const EpisodeInfo(),
+      1: const EpisodeInfo(title: 'Inizio', image: 'image'),
+    });
     final other = create();
     addTearDown(other.dispose);
     await other.load();
     await wait();
 
+    expect(other.hasTitles, isTrue);
+    expect(other.episodes.map(other.titleOf), ['Inizio', null]);
     expect(other.episodes.map(other.imageOf), ['image', null]);
 
     other.removeImage(other.episodes.first);
     expect(other.episodes.map(other.imageOf), [null, null]);
+    expect(other.episodes.map(other.titleOf), ['Inizio', null]);
   });
 
-  test('prefers the images of MyAnimeList', () async {
-    sharedDio.httpClientAdapter = FakeHttp(
-      (request) => json(
-        request.uri.host == 'api.tenrai.org'
-            ? '''
-              {"pagination": {"last_visible_page": 1}, "data": [
-                {"episode": "Episode 1", "images": {"jpg": {"image_url": "mal"}}}
-              ]}'''
-            : streamingEpisodes({'Episode 1': 'anilist'}),
-      ),
-    );
-    final other = create();
-    addTearDown(other.dispose);
-    await other.load();
-    await wait();
-
-    expect(other.episodes.map(other.imageOf), ['mal', null]);
-  });
-
-  test('without images the episodes are still there', () async {
+  test('without the other sites the episodes are still there', () async {
     sharedDio.httpClientAdapter = FakeHttp((_) => throw Exception('offline'));
     final other = create();
     addTearDown(other.dispose);
@@ -143,6 +131,7 @@ void main() {
     await wait();
 
     expect(other.error, isNull);
+    expect(other.hasTitles, isFalse);
     expect(other.episodes.map(other.imageOf), [null, null]);
   });
 

@@ -36,9 +36,9 @@ ResponseBody page(String body) => ResponseBody.fromString(
   },
 );
 
-ResponseBody json(String body) => ResponseBody.fromString(
+ResponseBody json(String body, {int status = 200}) => ResponseBody.fromString(
   body,
-  200,
+  status,
   headers: {
     Headers.contentTypeHeader: [Headers.jsonContentType],
   },

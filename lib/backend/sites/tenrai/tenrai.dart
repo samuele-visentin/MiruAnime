@@ -1,50 +1,32 @@
 import 'package:dio/dio.dart';
 import 'package:miru_anime/backend/globals/http_client.dart';
-import 'package:miru_anime/backend/globals/media_link.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 
 /// An unofficial API that reads the public pages of MyAnimeList, whose own API
-/// has no images of the episodes.
+/// has nothing about the episodes.
 class Tenrai {
   static const _url = 'https://api.tenrai.org/v1';
-
-  /// The longest series, with 40 episodes per page, would need dozens of
-  /// requests, and their episodes are often numbered in another way.
-  static const _maxPages = 10;
-
-  static final _episodeTitle = RegExp(r'^Episode (\d+)$');
+  static const pageSize = 100;
 
   final Dio _dio;
 
   Tenrai({Dio? dio}) : _dio = dio ?? sharedDio;
 
-  /// The images of the episodes of the anime at [link], a page of MyAnimeList,
-  /// by number. It is empty when it isn't clear which episode they belong to.
-  Future<Map<int, String>> getEpisodeImages(String? link) async {
-    final id = mediaIdFromLink(link);
-    if (id == null) return {};
-    final episodes = <int, String?>{};
-    var pages = 1;
-    for (var page = 1; page <= pages; page++) {
-      final response = await _dio.get(
-        '$_url/anime/$id/videos/episodes',
-        queryParameters: {'page': page},
-      );
-      pages = response.data['pagination']['last_visible_page'];
-      if (pages > _maxPages) return {};
-      for (final episode in response.data['data']) {
-        final match = _episodeTitle.firstMatch(episode['episode'] ?? '');
-        if (match == null) return {};
-        final number = int.parse(match[1]!);
-        if (episodes.containsKey(number)) return {};
-        episodes[number] = _image(episode['images']?['jpg']?['image_url']);
-      }
-    }
-    // With a gap, the following episodes may have the wrong number.
-    final isComplete = episodes.keys.every((n) => n <= episodes.length);
+  /// The page with the episode [number].
+  static int pageOf(int number) => (number - 1) ~/ pageSize + 1;
+
+  /// The episodes in a [page] of the anime [id] of MyAnimeList, by number.
+  Future<Map<int, EpisodeInfo>> getEpisodes(int id, {int page = 1}) async {
+    final response = await _dio.get(
+      '$_url/anime/$id/episodes',
+      queryParameters: {'page': page},
+    );
     return {
-      if (isComplete)
-        for (final MapEntry(key: number, value: image) in episodes.entries)
-          number: ?image,
+      for (final episode in response.data['data'])
+        episode['mal_id']: EpisodeInfo(
+          title: EpisodeInfo.cleanTitle(episode['title']),
+          image: _image(episode['images']?['jpg']?['image_url']),
+        ),
     };
   }
 

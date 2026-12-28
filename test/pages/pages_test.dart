@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
@@ -171,7 +172,10 @@ void main() {
         (tester) async {
           // Different, because Flutter keeps the images in memory.
           final image = 'https://image/$loading.jpg';
-          setUpApp(defaultSite, {'Episode 1': image});
+          setUpApp(defaultSite, {
+            1: EpisodeInfo(image: image),
+            12: const EpisodeInfo(),
+          });
           CachedNetworkImageProvider.defaultCacheManager = FakeImages(
             loading: loading,
           );
