@@ -68,7 +68,7 @@ class AnimeCard extends StatelessWidget {
                     radius: _radius,
                   ),
                   if (rank case final rank?)
-                    Positioned(left: 8, bottom: 8, child: _Rank(rank)),
+                    Positioned(left: 0, bottom: 0, child: _Rank(rank)),
                   if (badge case final badge?)
                     Positioned(left: 6, bottom: 6, child: badge),
                 ],
@@ -103,6 +103,7 @@ class AnimeCard extends StatelessWidget {
 Future<void> openAnime(BuildContext context, Anime anime) =>
     openPage(context, AnimePage(url: anime.link));
 
+/// It looks cut out of the corner of the poster: its color is the one of the page.
 class _Rank extends StatelessWidget {
   final String rank;
   const _Rank(this.rank);
@@ -116,8 +117,9 @@ class _Rank extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colors.outline),
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(AnimeCard._radius),
+        ),
       ),
       child: Center(
         widthFactor: 1,

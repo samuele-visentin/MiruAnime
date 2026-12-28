@@ -6,7 +6,9 @@ import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/listed_anime.dart';
+import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
+import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/anime_row.dart';
 
 import '../support/app.dart';
@@ -82,5 +84,18 @@ void main() {
     expect(AnimeGrid.columnsFor(350, FormFactor.phone), 3);
     expect(AnimeGrid.columnsFor(1012, FormFactor.tablet), 6);
     expect(AnimeGrid.columnsFor(150, FormFactor.phone), 2);
+  });
+
+  testWidgets('the position in a ranking fills the corner of the poster', (
+    tester,
+  ) async {
+    await show(tester, AnimeCard(anime: list[1], width: 150, rank: '10'));
+    final poster = tester.getRect(find.byType(CoverImage).first);
+    final rank = tester.getRect(
+      find
+          .ancestor(of: find.text('10'), matching: find.byType(Container))
+          .first,
+    );
+    expect(rank.bottomLeft, poster.bottomLeft);
   });
 }
