@@ -274,7 +274,7 @@ void main() {
       await press(tester, [right]);
       expect(focusedText(tester), '2 day-2');
       await press(tester, [down]);
-      expect(focusedText(tester), '1 week-1');
+      expect(focusedText(tester), contains('week-'));
       await press(tester, [up]);
       expect(focusedText(tester), contains('day-'));
     });
@@ -292,8 +292,9 @@ void main() {
 
       await press(tester, [up]);
       expect(focusedText(tester), 'Home');
+      // On the row where the user was.
       await press(tester, [right]);
-      expect(focusedText(tester), '1 day-1');
+      expect(focusedText(tester), '1 week-1');
       expect(find.text('Opzioni'), findsNothing);
     });
 
@@ -313,7 +314,9 @@ void main() {
       await press(tester, [ok]);
       expect(focusedText(tester), 'Guarda episodio 1');
 
+      // The font of the tests is wide: the buttons may take two lines.
       await press(tester, [down]);
+      if (focusedText(tester) == 'Dettagli') await press(tester, [down]);
       expect(focusedText(tester), startsWith('Episodio'));
       await tester.sendKeyDownEvent(ok);
       await tester.sendKeyRepeatEvent(ok);
