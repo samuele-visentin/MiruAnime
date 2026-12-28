@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 
 /// The kinds of screen that have a layout of their own.
 enum FormFactor {
-  phone(margin: 20, posterWidth: 118, gridPosterWidth: 100),
+  /// In a row there are two posters and a part of the third, or one more on the
+  /// largest phones.
+  phone(margin: 20, posterWidth: 132, gridPosterWidth: 100),
   tablet(margin: 32, posterWidth: 132, gridPosterWidth: 140),
 
   /// The margins leave out the edges that some televisions cut.
