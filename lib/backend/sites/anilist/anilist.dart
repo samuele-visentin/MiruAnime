@@ -97,17 +97,35 @@ class Anilist {
     const query = r'''
     query($id: Int) {
       Media(id: $id) {
+        episodes
         streamingEpisodes {
           title
           thumbnail
           site
         }
+        relations {
+          edges {
+            relationType
+            node {
+              format
+            }
+          }
+        }
       }
     }
     ''';
     final data = await _request(query, {'id': id});
+    final media = data['Media'];
+    // The later seasons often have the images of the first one.
+    final hasPrequel = (media['relations']?['edges'] ?? const []).any(
+      (edge) =>
+          edge['relationType'] == 'PREQUEL' &&
+          const ['TV', 'ONA'].contains(edge['node']['format']),
+    );
+    if (hasPrequel) return {};
+
     final bySite = <String, Map<int, Set<String>>>{};
-    for (final episode in data['Media']['streamingEpisodes'] ?? const []) {
+    for (final episode in media['streamingEpisodes'] ?? const []) {
       final match = _episodeTitle.firstMatch(episode['title'] ?? '');
       final String image = episode['thumbnail'] ?? '';
       if (match == null || image.isEmpty) continue;
@@ -116,10 +134,14 @@ class Anilist {
           .putIfAbsent(int.parse(match[1]!), () => {})
           .add(image);
     }
+    final int? count = media['episodes'];
+    // Otherwise the site counts the episodes of more seasons together.
+    bool isThisSeason(Iterable<int> numbers) =>
+        numbers.contains(1) &&
+        (count == null || numbers.every((n) => n <= count));
     return {
-      // If the first episode is missing, the site may count from another season.
       for (final images in bySite.values)
-        if (images.containsKey(1))
+        if (isThisSeason(images.keys))
           for (final MapEntry(key: number, value: found) in images.entries)
             if (found.length == 1) number: found.single,
     };

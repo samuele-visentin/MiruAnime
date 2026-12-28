@@ -10,6 +10,7 @@ import 'package:miru_anime/backend/models/specific_page.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
+import 'package:miru_anime/backend/sites/tenrai/tenrai.dart';
 
 /// The state of the page of an anime.
 class AnimeDetails extends ChangeNotifier {
@@ -40,7 +41,7 @@ class AnimeDetails extends ChangeNotifier {
   StreamSubscription<AnimeDatabase?>? _subscription;
   final _comments = <String, Future<List<UserComment>>>{};
   Future<List<AnimeCast>>? _cast;
-  Map<int, String> _episodeImages = const {};
+  Map<int, String> _episodeImages = {};
 
   /// Null until the address of the random anime is known.
   String? get url => _url;
@@ -73,6 +74,12 @@ class AnimeDetails extends ChangeNotifier {
     return startsFromOne ? _episodeImages[int.tryParse(episode.title)] : null;
   }
 
+  /// Goes back to the plain look for [episode], whose image can't be loaded.
+  void removeImage(AnimeWorldEpisode episode) {
+    _episodeImages.remove(int.tryParse(episode.title));
+    _notify();
+  }
+
   Future<void> load() async {
     _error = null;
     _notify();
@@ -94,11 +101,18 @@ class AnimeDetails extends ChangeNotifier {
   }
 
   Future<void> _loadEpisodeImages(AnimeWorldSpecificAnime anime) async {
-    try {
-      _episodeImages = await Anilist().getEpisodeImages(anime.anilistLink);
-      _notify();
-    } catch (_) {
-      // The episodes are shown without images.
+    // MyAnimeList keeps the seasons apart better than AniList.
+    final sources = [
+      () => Tenrai().getEpisodeImages(anime.myanimelistLink),
+      () => Anilist().getEpisodeImages(anime.anilistLink),
+    ];
+    for (final source in sources) {
+      try {
+        _episodeImages = await source();
+      } catch (_) {
+        // Without images, the episodes keep the plain look.
+      }
+      if (_episodeImages.isNotEmpty) return _notify();
     }
   }
 

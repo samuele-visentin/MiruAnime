@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
+import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:provider/provider.dart';
 
@@ -160,6 +162,31 @@ void main() {
       expect(find.text('simile'), findsOneWidget);
       expect(find.text('correlato'), findsOneWidget);
     });
+
+    for (final loading in [true, false]) {
+      testWidgets(
+        loading
+            ? 'shows the image only of the episodes that have one'
+            : 'shows the plain episode if its image is broken',
+        (tester) async {
+          // Different, because Flutter keeps the images in memory.
+          final image = 'https://image/$loading.jpg';
+          setUpApp(defaultSite, {'Episode 1': image});
+          CachedNetworkImageProvider.defaultCacheManager = FakeImages(
+            loading: loading,
+          );
+          await tester.openApp();
+          await tester.tapAndSettle(find.text('day-1'));
+
+          expect(find.text('Episodio 1'), findsOneWidget);
+          expect(find.text('Episodio 12'), findsOneWidget);
+          final images = tester
+              .widgetList<CoverImage>(find.byType(CoverImage))
+              .where((widget) => widget.url == image);
+          expect(images, hasLength(loading ? 1 : 0));
+        },
+      );
+    }
 
     testWidgets('changes server', (tester) async {
       await tester.openApp();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -44,7 +45,7 @@ void setUpApp([
 ]) {
   ObjectBox.store = openTestStore();
   SharedPreferences.setMockInitialValues({});
-  CachedNetworkImageProvider.defaultCacheManager = _NoImages();
+  CachedNetworkImageProvider.defaultCacheManager = FakeImages();
   sharedDio.httpClientAdapter = FakeHttp(
     (request) => json(
       request.uri.host == 'graphql.anilist.co'
@@ -62,9 +63,23 @@ void setUpApp([
 }
 
 /// The answer of AniList with the images of the episodes.
-String streamingEpisodes(Map<String, String> images) => jsonEncode({
+String streamingEpisodes(
+  Map<String, String> images, {
+  int? count,
+  String? prequelFormat,
+}) => jsonEncode({
   'data': {
     'Media': {
+      'episodes': count,
+      'relations': {
+        'edges': [
+          if (prequelFormat != null)
+            {
+              'relationType': 'PREQUEL',
+              'node': {'format': prequelFormat},
+            },
+        ],
+      },
       'streamingEpisodes': [
         for (final MapEntry(key: title, value: image) in images.entries)
           {'title': title, 'thumbnail': image, 'site': 'Crunchyroll'},
@@ -124,12 +139,18 @@ extension AppTester on WidgetTester {
 }
 
 /// Images can't be downloaded in the tests.
-class _NoImages extends Fake implements BaseCacheManager {
+/// Images that can't be loaded or, with [loading], that never finish to.
+class FakeImages extends Fake implements BaseCacheManager {
+  final bool loading;
+  FakeImages({this.loading = false});
+
   @override
   Stream<FileResponse> getFileStream(
     String url, {
     String? key,
     Map<String, String>? headers,
     bool? withProgress,
-  }) => Stream.error(Exception('No images'));
+  }) => loading
+      ? StreamController<FileResponse>().stream
+      : Stream.error(Exception('No images'));
 }
