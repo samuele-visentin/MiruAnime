@@ -76,16 +76,16 @@ Future<List<File>> _buildAndroid(BuildOptions options, String version) async {
   final apkDir = Directory(_apkDir);
   if (apkDir.existsSync()) apkDir.deleteSync(recursive: true);
 
-  await _run('flutter', androidBuildArguments(options));
-
-  return [
-    for (final abi in options.universal ? ['universal'] : androidAbis)
-      File(
-        '$_apkDir/${options.universal ? 'app-release.apk' : 'app-$abi-release.apk'}',
-      ).copySync(
-        '$_outputDir/${androidPackageName(version, abi, unsigned: options.unsigned)}',
-      ),
-  ];
+  final packages = <File>[];
+  for (final universal in [false, true]) {
+    await _run('flutter', androidBuildArguments(options, universal: universal));
+    for (final abi in universal ? ['universal'] : androidAbis) {
+      final apk = universal ? 'app-release.apk' : 'app-$abi-release.apk';
+      final name = androidPackageName(version, abi, unsigned: options.unsigned);
+      packages.add(File('$_apkDir/$apk').copySync('$_outputDir/$name'));
+    }
+  }
+  return packages;
 }
 
 Future<List<File>> _buildIos(String version) async {
@@ -103,7 +103,9 @@ Future<List<File>> _buildIos(String version) async {
   await _run('ditto', [
     '-c',
     '-k',
-    '--sequesterRsrc',
+    // Without these, a __MACOSX folder could end up next to Payload.
+    '--norsrc',
+    '--noextattr',
     '--keepParent',
     payload.path,
     package.path,
