@@ -1,12 +1,12 @@
 # Miru Anime
 
 Miru Anime is made with Flutter with the porpoise for viewing sub or dub italian anime.
-The main target of the application is the iOS platform (15.0 or above) but it work with completely fine 
-also with android (Android 8.0 or above).
+The main target of the application is the iOS platform (15.6 or above) but it work with completely fine 
+also with android (Android 7.0 or above).
 
 ## Features: 
 
-Remember that's built with the idea to support only iOS 15.0 or Android 8.0 and above and for reduce 
+Remember that's built with the idea to support only iOS 15.6 or Android 7.0 and above and for reduce 
 the installation space, but if you want to install on old device you can clone build on your own with 
 Xcode or Android Studio and change the target version; Maybe you will need to change some plugin setup.
 
@@ -45,6 +45,31 @@ flutter test
 The tests that use the database are skipped if the
 [ObjectBox library](https://docs.objectbox.io/getting-started#add-objectbox-to-your-project) isn't
 installed on the computer.
+
+### Release packages
+
+One command builds the release packages, on macOS, Windows or Linux, and puts them in `dist`:
+
+```sh
+dart run tool/build.dart android   # an APK for each architecture
+dart run tool/build.dart ios       # an .ipa, only on a Mac
+```
+
+| To build | You need |
+|---|---|
+| Both | Flutter 3.50.4 or above |
+| Android | JDK 17 or above, Android SDK 36 (Gradle downloads the rest) |
+| iOS | A Mac with Xcode 16 or above and CocoaPods 1.16.2 or above |
+
+The packages aren't signed with a certificate, so they can't be installed as they are:
+
+- **Android**: add `--debug-key` to sign the APKs with the debug key of your computer, which is enough
+  to install them. An update must be signed with the same key as the installed app.
+- **iOS**: install the `.ipa` with a tool that signs it with your Apple ID, like AltStore or Sideloadly,
+  or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on your iPhone.
+
+The other options are in `dart run tool/build.dart --help`. The *Build* workflow on GitHub runs the same
+command for both systems: start it from the *Actions* tab and download the packages from the run.
 
 ### How the app looks like:
  
