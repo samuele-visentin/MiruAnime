@@ -58,6 +58,10 @@ Future<void> _build(BuildOptions options) async {
     final megabytes = package.lengthSync() / (1024 * 1024);
     stdout.writeln('  ${package.path} (${megabytes.toStringAsFixed(1)} MB)');
   }
+  stdout.writeln(
+    '\nDebug symbols, to keep to read the errors of this version:\n'
+    '  ${symbolsDir(version)}',
+  );
 }
 
 void _warnAboutClientIds() {
@@ -79,7 +83,10 @@ Future<List<File>> _buildAndroid(BuildOptions options, String version) async {
 
   final packages = <File>[];
   for (final universal in [false, true]) {
-    await _run('flutter', androidBuildArguments(options, universal: universal));
+    await _run(
+      'flutter',
+      androidBuildArguments(options, version, universal: universal),
+    );
     for (final abi in universal ? ['universal'] : androidAbis) {
       final apk = universal ? 'app-release.apk' : 'app-$abi-release.apk';
       final name = androidPackageName(version, abi, unsigned: options.unsigned);
@@ -90,7 +97,7 @@ Future<List<File>> _buildAndroid(BuildOptions options, String version) async {
 }
 
 Future<List<File>> _buildIos(String version) async {
-  await _run('flutter', ['build', 'ios', '--release', '--no-codesign']);
+  await _run('flutter', iosBuildArguments(version));
 
   // An .ipa is a zip file with the app in a folder named Payload.
   final payload = Directory('$_iosAppDir/Payload');

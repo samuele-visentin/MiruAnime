@@ -83,6 +83,15 @@ No certificate is needed:
   AltStore or Sideloadly, or open `ios/Runner.xcworkspace` in Xcode, choose your team and run the app on
   your iPhone.
 
+The Dart code is obfuscated, and its debug symbols are kept out of the packages to make them smaller. They
+are saved in `symbols/<version>`, with a file for each architecture, and Git ignores them. Keep the ones of
+every version you publish: without them, the errors of that version can't be read. To read one, save it in
+a text file and run:
+
+```sh
+flutter symbolize -i error.txt -d symbols/2.0.0/app.android-arm64.symbols
+```
+
 The other options are in `dart run tool/build.dart --help`.
 
 The *Build* workflow on GitHub runs the same command for both systems, on pull requests and `v*` tags.

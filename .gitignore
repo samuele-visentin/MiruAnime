@@ -49,3 +49,6 @@ app.*.map.json
 # No longer used, but it may still hold old client secrets
 .env
 /dist/
+
+# The debug symbols of the released versions
+/symbols/

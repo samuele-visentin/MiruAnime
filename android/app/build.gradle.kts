@@ -37,6 +37,12 @@ android {
         }
     }
 
+    packaging {
+        // The native libraries are more than half of the app. Compressed, they make the APK
+        // much smaller to download; Android extracts them when it installs the app.
+        jniLibs.useLegacyPackaging = true
+    }
+
     buildTypes {
         release {
             // --android-project-arg=unsigned=true leaves the signature out (see tool/build.dart)

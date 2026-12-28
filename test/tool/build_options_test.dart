@@ -44,10 +44,12 @@ void main() {
   group('Android arguments', () {
     test('build an APK for each architecture', () {
       final options = BuildOptions.parse(['android']);
-      expect(androidBuildArguments(options, universal: false), [
+      expect(androidBuildArguments(options, '2.0.0', universal: false), [
         'build',
         'apk',
         '--release',
+        '--obfuscate',
+        '--split-debug-info=symbols/2.0.0',
         '--split-per-abi',
         '--android-project-arg=force-version-code-ignoring-abi=true',
       ]);
@@ -55,10 +57,12 @@ void main() {
 
     test('build the universal APK', () {
       final options = BuildOptions.parse(['android']);
-      expect(androidBuildArguments(options, universal: true), [
+      expect(androidBuildArguments(options, '2.0.0', universal: true), [
         'build',
         'apk',
         '--release',
+        '--obfuscate',
+        '--split-debug-info=symbols/2.0.0',
       ]);
     });
 
@@ -66,11 +70,22 @@ void main() {
       final options = BuildOptions.parse(['android', '--unsigned']);
       for (final universal in [false, true]) {
         expect(
-          androidBuildArguments(options, universal: universal),
+          androidBuildArguments(options, '2.0.0', universal: universal),
           contains('--android-project-arg=unsigned=true'),
         );
       }
     });
+  });
+
+  test('the iOS app is obfuscated and has no signature', () {
+    expect(iosBuildArguments('2.0.0'), [
+      'build',
+      'ios',
+      '--release',
+      '--no-codesign',
+      '--obfuscate',
+      '--split-debug-info=symbols/2.0.0',
+    ]);
   });
 
   test('the sites without a client ID are found', () {

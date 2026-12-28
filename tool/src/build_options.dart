@@ -59,7 +59,10 @@ Without a target, it builds all that this computer can build.
   -h, --help    Show this text.
 
 Android gets an APK for each architecture and a universal one, for every device.
-The iOS package (.ipa) needs a Mac with Xcode, and it is never signed.''';
+The iOS package (.ipa) needs a Mac with Xcode, and it is never signed.
+
+The code is obfuscated. To read the errors of a released version, keep its folder in
+symbols.''';
 
   final Set<BuildTarget> targets;
   final bool unsigned;
@@ -81,14 +84,34 @@ The iOS package (.ipa) needs a Mac with Xcode, and it is never signed.''';
   }
 }
 
+/// The arguments that make the Dart code smaller and harder to read. The names taken
+/// out are saved in the folder of the [version], to read the errors of the app.
+List<String> obfuscationArguments(String version) => [
+  '--obfuscate',
+  '--split-debug-info=${symbolsDir(version)}',
+];
+
+String symbolsDir(String version) => 'symbols/$version';
+
+/// The arguments that build the iOS app.
+List<String> iosBuildArguments(String version) => [
+  'build',
+  'ios',
+  '--release',
+  '--no-codesign',
+  ...obfuscationArguments(version),
+];
+
 /// The arguments that build an APK for each architecture, or the [universal] one.
 List<String> androidBuildArguments(
-  BuildOptions options, {
+  BuildOptions options,
+  String version, {
   required bool universal,
 }) => [
   'build',
   'apk',
   '--release',
+  ...obfuscationArguments(version),
   if (!universal) ...[
     '--split-per-abi',
     // Flutter adds a number for the architecture to the version code. With the same code
