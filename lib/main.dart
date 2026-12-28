@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/app_settings.dart';
@@ -15,8 +14,6 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The sessions need the client IDs.
-  await dotenv.load(isOptional: true);
   final (theme, _) = await (
     AppSettings.initializeTheme(),
     Future.wait([

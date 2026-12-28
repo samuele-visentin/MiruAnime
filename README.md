@@ -33,24 +33,21 @@ because app upgrade might corrupt the db).
 
 ### Development
 
-The app needs Flutter 3.50 or above. Before the first build, create the `.env` file and write in
-it the client IDs of AniList and MyAnimeList:
+The app needs Flutter 3.50 or above.
 
 ```sh
-cp .env.example .env
 flutter pub get
 flutter test
 ```
 
-To get the IDs, create a client on each site, with `miruanime://oauth` as the redirect URL:
+The client IDs of AniList and MyAnimeList are in `lib/backend/sites/account/client_ids.dart`. They aren't
+secret. To use your own, create a client on each site, with `miruanime://oauth` as the redirect URL:
 
 - **AniList**: [developer settings](https://anilist.co/settings/developer).
 - **MyAnimeList**: [API settings](https://myanimelist.net/apiconfig), with *other* as the app type. The
   *web* type doesn't work, because it needs a client secret.
 
-The app only uses the IDs. Never write a client secret in `.env`: the file ends up inside the packages,
-where anyone can read it. The *Build* workflow on GitHub reads the IDs from the secrets `ANILIST_ID` and
-`MAL_ID` of the repository.
+Never write a client secret in the code: the app doesn't need it, and anyone could read it.
 
 The tests that use the database are skipped if the
 [ObjectBox library](https://docs.objectbox.io/getting-started#add-objectbox-to-your-project) isn't

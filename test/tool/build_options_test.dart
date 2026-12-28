@@ -66,27 +66,9 @@ void main() {
     });
   });
 
-  test('the client IDs that are missing are found', () {
-    expect(missingClientIds('ANILIST_ID=1\r\nMAL_ID=a=b\r\n'), isEmpty);
-    expect(missingClientIds('ANILIST_ID=ID\nMAL_ID=\n'), [
-      'ANILIST_ID',
-      'MAL_ID',
-    ]);
-    expect(missingClientIds(''), ['ANILIST_ID', 'MAL_ID']);
-  });
-
-  test('a client secret in the .env file stops the build', () {
-    expect(
-      () => missingClientIds('ANILIST_ID=1\nANILIST_SECRET=x\nMAL_ID=2'),
-      throwsA(
-        isA<BuildException>().having(
-          (error) => error.message,
-          'message',
-          allOf(contains('ANILIST_SECRET'), isNot(contains('x,'))),
-        ),
-      ),
-    );
-    expect(missingClientIds('# SECRET=x\nANILIST_ID=1\nMAL_ID=2'), isEmpty);
+  test('the sites without a client ID are found', () {
+    expect(sitesWithoutClientId({'A': '1', 'B': '', 'C': ' '}), ['B', 'C']);
+    expect(sitesWithoutClientId({'A': '1'}), isEmpty);
   });
 
   test('the version is read without the build number', () {

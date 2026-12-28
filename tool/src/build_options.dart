@@ -92,30 +92,11 @@ List<String> androidBuildArguments(BuildOptions options) => [
   if (options.unsigned) '--android-project-arg=unsigned=true',
 ];
 
-/// The client IDs that [env], the content of the `.env` file, doesn't have.
-///
-/// The file ends up inside the packages, where anyone can read it: a client secret
-/// in it stops the build.
-List<String> missingClientIds(String env) {
-  final values = {
-    for (final line in env.split('\n'))
-      if (line.split('=') case [final key, final value, ...])
-        key.trim(): value.trim(),
-  };
-  final secrets = values.keys.where(
-    (key) => !key.startsWith('#') && key.toUpperCase().contains('SECRET'),
-  );
-  if (secrets.isNotEmpty) {
-    throw BuildException(
-      'Remove ${secrets.join(', ')} from .env: the app only needs the client IDs, '
-      'and the secret would be readable in the packages.',
-    );
-  }
-  return [
-    for (final key in ['ANILIST_ID', 'MAL_ID'])
-      if (const {null, '', 'ID'}.contains(values[key])) key,
-  ];
-}
+/// The sites that have an empty ID in [clientIds].
+List<String> sitesWithoutClientId(Map<String, String> clientIds) => [
+  for (final MapEntry(key: site, value: id) in clientIds.entries)
+    if (id.trim().isEmpty) site,
+];
 
 /// Reads the version from `pubspec.yaml`, without the build number.
 String readVersion(String pubspec) {

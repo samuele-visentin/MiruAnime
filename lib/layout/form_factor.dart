@@ -61,10 +61,10 @@ abstract final class Device {
     }
   }
 
-  /// Shows the page at [url] on a television, over the app, with a pointer that is
-  /// moved by the remote control.
+  /// Shows the page at [url] over the app: on a television, with a pointer that is
+  /// moved by the remote control, and on iPhone and iPad with Safari, in a sheet.
   ///
-  /// When the page goes to an address with [callbackScheme], it is closed and that
+  /// On a television, when the page goes to an address with [callbackScheme], it is closed and that
   /// address is returned. Returns null if the user closes the page.
   static Future<String?> openWebPage(String url, {String? callbackScheme}) =>
       _channel.invokeMethod<String>('openWebPage', {

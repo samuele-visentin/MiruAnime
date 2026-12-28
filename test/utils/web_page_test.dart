@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/layout/form_factor.dart';
@@ -28,7 +29,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  test('phones and tablets use the browser of the system', () async {
+  test('Android phones and tablets use the browser of the system', () async {
     expect(await openWebPage('https://a.it/news'), isTrue);
     expect(await openWebPage('https://a.it/app', inBrowser: true), isTrue);
     expect(launcher.modes, [
@@ -36,6 +37,17 @@ void main() {
       PreferredLaunchMode.externalApplication,
     ]);
     expect(calls, isEmpty);
+  });
+
+  test('iPhone and iPad use the sheet with Safari', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(await openWebPage('https://a.it/news'), isTrue);
+    expect(calls.single.method, 'openWebPage');
+    expect(launcher.modes, isEmpty);
+    // The downloads need the whole browser.
+    expect(await openWebPage('https://a.it/app', inBrowser: true), isTrue);
+    expect(launcher.modes, [PreferredLaunchMode.externalApplication]);
   });
 
   test('televisions use the page for the remote control', () async {

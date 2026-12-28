@@ -40,8 +40,7 @@ dependencies:
   http: ^1.5.0
   oauth2_client: ^5.0.0
 
-  # Persistence and configuration
-  flutter_dotenv: ^6.0.2
+  # Persistence
   objectbox: ^5.3.2
   objectbox_flutter_libs: ^5.3.2
   shared_preferences: ^2.5.6
@@ -88,7 +87,6 @@ flutter:
   assets:
     - assets/genres/
     - assets/images/
-    - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

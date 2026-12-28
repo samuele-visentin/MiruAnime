@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:miru_anime/backend/database/app_settings.dart';
-import 'package:miru_anime/utils/web_page.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/utils/web_page.dart';
 import 'package:oauth2_client/access_token_response.dart';
 import 'package:oauth2_client/interfaces.dart';
 import 'package:oauth2_client/oauth2_client.dart';
@@ -29,8 +28,8 @@ abstract class AccountSession {
 
   final String siteName;
 
-  /// The name of the client ID in the `.env` file.
-  final String clientIdKey;
+  /// The ID of the app on the site, or an empty string if there is none yet.
+  final String clientId;
 
   /// The name of the setting that says if the user is logged in.
   final String settingKey;
@@ -42,7 +41,7 @@ abstract class AccountSession {
 
   AccountSession({
     required this.siteName,
-    required this.clientIdKey,
+    required this.clientId,
     required this.settingKey,
     required this.client,
     this._storage,
@@ -58,7 +57,7 @@ abstract class AccountSession {
     await AppSettings.saveBool(settingKey, value);
   }
 
-  /// Reads if the user is logged in. The `.env` file must be already loaded.
+  /// Reads if the user is logged in.
   Future<void> load() async {
     _isLogged = await AppSettings.readBool(settingKey);
     if (!_isLogged) return;
@@ -69,19 +68,12 @@ abstract class AccountSession {
     }
   }
 
-  /// The client ID, or null if it isn't in the `.env` file.
-  String? get _clientId {
-    final id = dotenv.isInitialized
-        ? dotenv.maybeGet(clientIdKey)?.trim() ?? ''
-        : '';
-    // "ID" is the value in .env.example.
-    return id.isEmpty || id == 'ID' ? null : id;
-  }
-
   /// A token only works with the client that asked for it: with another client ID,
   /// the user has to log in again.
-  TokenStorage _tokens(String clientId) =>
-      TokenStorage('${client.tokenUrl}#$clientId', storage: _storage);
+  late final _tokens = TokenStorage(
+    '${client.tokenUrl}#$clientId',
+    storage: _storage,
+  );
 
   /// The way to show the login page: the browser of the system, that knows the
   /// passwords of the user, or a page for the remote control on televisions.
@@ -89,27 +81,25 @@ abstract class AccountSession {
       _webAuth ?? (Device.isTv ? const TvWebAuth() : null);
 
   /// Shows the login page and waits for the token.
-  Future<AccessTokenResponse> requestToken(String clientId);
+  Future<AccessTokenResponse> requestToken();
 
   Future<void> logIn() async {
-    final clientId = _clientId;
-    if (clientId == null) {
+    if (clientId.isEmpty) {
       throw AccountException(
         'Questa versione dell\'app non ha l\'ID di $siteName',
       );
     }
-    final token = await requestToken(clientId);
+    final token = await requestToken();
     if (token.accessToken == null) {
       throw AccountException('Accesso a $siteName non riuscito');
     }
-    await _tokens(clientId).addToken(token);
+    await _tokens.addToken(token);
     await _setLogged(true);
   }
 
   Future<void> logOut() async {
     await _setLogged(false);
-    final clientId = _clientId;
-    if (clientId != null) await _tokens(clientId).deleteAllTokens();
+    await _tokens.deleteAllTokens();
   }
 
   /// Sends a request that needs the token of the user. If the token is no longer
@@ -136,19 +126,14 @@ abstract class AccountSession {
 
   /// Whether there is a token, even if it has to be refreshed.
   Future<bool> _hasToken() async {
-    final clientId = _clientId;
-    if (clientId == null) return false;
-    final token = await _tokens(clientId).getToken([]);
+    final token = await _tokens.getToken([]);
     return token != null && (!token.isExpired() || token.hasRefreshToken());
   }
 
   /// A valid access token, refreshed if needed, or null if the user has to log in
   /// again. It never shows the login page.
   Future<String?> _accessToken() async {
-    final clientId = _clientId;
-    if (clientId == null) return null;
-    final tokens = _tokens(clientId);
-    final token = await tokens.getToken([]);
+    final token = await _tokens.getToken([]);
     if (token == null || !token.refreshNeeded()) return token?.accessToken;
     final refreshToken = token.refreshToken;
     if (refreshToken == null) return null;
@@ -160,7 +145,7 @@ abstract class AccountSession {
     );
     if (refreshed.isValid()) {
       refreshed.refreshToken ??= refreshToken;
-      await tokens.addToken(refreshed);
+      await _tokens.addToken(refreshed);
       return refreshed.accessToken;
     }
     // The site is having problems: the token may still be good later.

@@ -40,8 +40,6 @@ jobs:
             options: ''
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
-    env:
-      ANILIST_ID: ${{ secrets.ANILIST_ID }}
     steps:
       - uses: actions/checkout@v7
 
@@ -57,14 +55,6 @@ jobs:
         run: |
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-
-      # Without the secrets, the script uses the example IDs, and the packages can't log
-      # in. Pull requests don't need them.
-      - name: Write the client IDs of AniList and MyAnimeList
-        if: github.event_name != 'pull_request' && env.ANILIST_ID != ''
-        env:
-          MAL_ID: ${{ secrets.MAL_ID }}
-        run: printf 'ANILIST_ID=%s\nMAL_ID=%s\n' "$ANILIST_ID" "$MAL_ID" > .env
 
       - name: Build
         run: >-

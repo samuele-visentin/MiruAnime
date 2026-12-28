@@ -7,6 +7,8 @@
 
 import 'dart:io';
 
+import 'package:miru_anime/backend/sites/account/client_ids.dart';
+
 import 'src/build_options.dart';
 
 const _outputDir = 'dist';
@@ -34,7 +36,6 @@ Future<void> _build(BuildOptions options) async {
   final targets = options.targetsFor(isMacOS: Platform.isMacOS);
   final version = readVersion(File('pubspec.yaml').readAsStringSync());
 
-  _prepareEnvFile();
   await _run('flutter', ['pub', 'get']);
   if (options.runTests) {
     await _run('flutter', ['analyze']);
@@ -50,6 +51,7 @@ Future<void> _build(BuildOptions options) async {
       },
   ];
 
+  _warnAboutClientIds();
   stdout.writeln('\nPackages:');
   for (final package in packages) {
     final megabytes = package.lengthSync() / (1024 * 1024);
@@ -57,17 +59,16 @@ Future<void> _build(BuildOptions options) async {
   }
 }
 
-/// The app doesn't build without the `.env` file, because it is an asset.
-void _prepareEnvFile() {
-  final file = File('.env');
-  if (!file.existsSync()) File('.env.example').copySync('.env');
-  final missing = missingClientIds(file.readAsStringSync());
-  if (missing.isNotEmpty) {
-    stdout.writeln(
-      'Warning: ${missing.join(' and ')} missing in .env: the app will not be '
-      'able to log in there.',
-    );
-  }
+void _warnAboutClientIds() {
+  final sites = sitesWithoutClientId({
+    'AniList': ClientIds.anilist,
+    'MyAnimeList': ClientIds.myAnimeList,
+  });
+  if (sites.isEmpty) return;
+  stdout.writeln(
+    '\nWARNING: there is no client ID for ${sites.join(' and ')}, so the app '
+    "can't log in there. Write it in lib/backend/sites/account/client_ids.dart.",
+  );
 }
 
 Future<List<File>> _buildAndroid(BuildOptions options, String version) async {

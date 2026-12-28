@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,12 +20,9 @@ import '../support/fake_http.dart';
 void main() {
   late _MemoryStorage storage;
 
-  void useIds(String env) => dotenv.loadFromString(envString: env);
-
   setUp(() {
     storage = _MemoryStorage();
     SharedPreferences.setMockInitialValues({});
-    useIds('ANILIST_ID=11\nMAL_ID=22');
   });
 
   group('AniList', () {
@@ -38,7 +34,11 @@ void main() {
 
     test('logs in with the client ID only', () async {
       final page = browser();
-      final session = AnilistSession(storage: storage, webAuth: page);
+      final session = AnilistSession(
+        clientId: '11',
+        storage: storage,
+        webAuth: page,
+      );
       await session.logIn();
 
       final url = page.opened.single;
@@ -54,7 +54,11 @@ void main() {
 
     test('asks to log in again when the token expires', () async {
       final page = browser(expiresIn: 1);
-      final session = AnilistSession(storage: storage, webAuth: page);
+      final session = AnilistSession(
+        clientId: '11',
+        storage: storage,
+        webAuth: page,
+      );
       await session.logIn();
 
       await expectLater(
@@ -68,6 +72,7 @@ void main() {
 
     test('refuses an answer with another state', () async {
       final session = AnilistSession(
+        clientId: '11',
         storage: storage,
         webAuth: _FakeBrowser(
           (_) => 'miruanime://oauth#access_token=ani&state=other',
@@ -78,7 +83,11 @@ void main() {
     });
 
     test('logs out when the site refuses the token', () async {
-      Anilist.session = AnilistSession(storage: storage, webAuth: browser());
+      Anilist.session = AnilistSession(
+        clientId: '11',
+        storage: storage,
+        webAuth: browser(),
+      );
       addTearDown(() => Anilist.session = AnilistSession());
       await Anilist.session.logIn();
       final site = FakeHttp(
@@ -100,7 +109,11 @@ void main() {
     });
 
     test('stays logged in after other errors', () async {
-      final session = AnilistSession(storage: storage, webAuth: browser());
+      final session = AnilistSession(
+        clientId: '11',
+        storage: storage,
+        webAuth: browser(),
+      );
       await session.logIn();
       final site = FakeHttp((_) => ResponseBody.fromString('', 500));
       await expectLater(
@@ -118,18 +131,21 @@ void main() {
     late List<Map<String, String>> requests;
     late http.Response Function() refreshAnswer;
 
-    MyAnimeListSession createSession({int expiresIn = 1000}) =>
-        MyAnimeListSession(
-          storage: storage,
-          webAuth: browser,
-          httpClient: MockClient((request) async {
-            expect(request.headers, isNot(contains('Authorization')));
-            requests.add(request.bodyFields);
-            return request.bodyFields['grant_type'] == 'refresh_token'
-                ? refreshAnswer()
-                : _token('first', expiresIn: expiresIn);
-          }),
-        );
+    MyAnimeListSession createSession({
+      int expiresIn = 1000,
+      String clientId = '22',
+    }) => MyAnimeListSession(
+      clientId: clientId,
+      storage: storage,
+      webAuth: browser,
+      httpClient: MockClient((request) async {
+        expect(request.headers, isNot(contains('Authorization')));
+        requests.add(request.bodyFields);
+        return request.bodyFields['grant_type'] == 'refresh_token'
+            ? refreshAnswer()
+            : _token('first', expiresIn: expiresIn);
+      }),
+    );
 
     setUp(() {
       browser.opened.clear();
@@ -212,8 +228,7 @@ void main() {
 
     test('forgets the login when the client ID changes', () async {
       await createSession().logIn();
-      useIds('MAL_ID=33');
-      final updated = createSession();
+      final updated = createSession(clientId: '33');
       await updated.load();
       expect(updated.isLogged, isFalse);
     });
@@ -231,15 +246,12 @@ void main() {
   });
 
   test('without a client ID, no login page is shown', () async {
-    for (final env in ['MAL_ID=22', 'ANILIST_ID=', 'ANILIST_ID=ID']) {
-      useIds(env);
-      final page = _FakeBrowser((_) => '');
-      await expectLater(
-        AnilistSession(storage: storage, webAuth: page).logIn(),
-        throwsA(isA<AccountException>()),
-      );
-      expect(page.opened, isEmpty);
-    }
+    final page = _FakeBrowser((_) => '');
+    await expectLater(
+      AnilistSession(clientId: '', storage: storage, webAuth: page).logIn(),
+      throwsA(isA<AccountException>()),
+    );
+    expect(page.opened, isEmpty);
   });
 }
 
