@@ -8,6 +8,7 @@ import 'package:miru_anime/pages/anime_page/anime_tabs.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
+import 'package:miru_anime/widgets/scroll_edge.dart';
 
 /// Everything in one column, under the image of the anime.
 class PhoneAnimeLayout extends StatefulWidget {
@@ -143,7 +144,6 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -152,36 +152,34 @@ class _TopBar extends StatelessWidget {
         final style = showsTitle
             ? AppIconButtonStyle.surface
             : AppIconButtonStyle.glass;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: context.pagePadding.copyWith(bottom: 10),
-          decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: showsTitle ? 1 : 0),
-            border: Border(
-              bottom: BorderSide(
-                color: colors.outlineVariant.withValues(
-                  alpha: showsTitle ? 1 : 0,
-                ),
+        final color = ScrollEdge.barColor(context, isScrolled: showsTitle);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: ScrollEdge.duration,
+              padding: context.pagePadding.copyWith(bottom: 10),
+              color: color.withValues(alpha: showsTitle ? 1 : 0),
+              child: Row(
+                children: [
+                  PageBackButton(style: style),
+                  Expanded(
+                    child: showsTitle
+                        ? Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.texts.titleMedium,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 14),
+                  ShareButton(details, style: style),
+                ],
               ),
             ),
-          ),
-          child: Row(
-            children: [
-              PageBackButton(style: style),
-              Expanded(
-                child: showsTitle
-                    ? Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.texts.titleMedium,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(width: 14),
-              ShareButton(details, style: style),
-            ],
-          ),
+            ScrollEdge(isVisible: showsTitle, color: color),
+          ],
         );
       },
     );

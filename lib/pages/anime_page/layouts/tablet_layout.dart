@@ -5,6 +5,7 @@ import 'package:miru_anime/logic/anime_details.dart';
 import 'package:miru_anime/pages/anime_page/anime_header.dart';
 import 'package:miru_anime/pages/anime_page/anime_tabs.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
+import 'package:miru_anime/widgets/scroll_edge.dart';
 
 /// The poster and the buttons stay still while the rest scrolls at their side.
 class TabletAnimeLayout extends StatelessWidget {
@@ -33,18 +34,20 @@ class TabletAnimeLayout extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SliverPadding(padding: EdgeInsets.only(top: padding.top)),
-                  SliverAnimeTabs(
-                    details: details,
-                    anime: anime,
-                    episodeColumns: isWide ? 2 : 1,
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.only(bottom: padding.bottom),
-                  ),
-                ],
+              child: StatusBarEdge(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPadding(padding: EdgeInsets.only(top: padding.top)),
+                    SliverAnimeTabs(
+                      details: details,
+                      anime: anime,
+                      episodeColumns: isWide ? 2 : 1,
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.only(bottom: padding.bottom),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

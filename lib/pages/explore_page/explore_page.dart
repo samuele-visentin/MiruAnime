@@ -45,31 +45,25 @@ class _ExplorePageState extends State<ExplorePage> {
   Widget build(BuildContext context) {
     return PageLayout(
       title: 'Esplora',
-      builder: (context) => Column(
-        children: [
-          Padding(
-            padding: context.sidePadding.copyWith(top: 8, bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SearchField(
-                    controller: _text,
-                    onChanged: _search.onChanged,
-                    onSubmitted: _search.submit,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _advancedSearchButton(),
-              ],
+      header: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: SearchField(
+                controller: _text,
+                onChanged: _search.onChanged,
+                onSubmitted: _search.submit,
+              ),
             ),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_text, _search]),
-              builder: (_, _) => _content(),
-            ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            _advancedSearchButton(),
+          ],
+        ),
+      ),
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([_text, _search]),
+        builder: (_, _) => _content(),
       ),
     );
   }

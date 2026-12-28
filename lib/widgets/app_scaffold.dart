@@ -3,6 +3,7 @@ import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/navigation/side_bar.dart';
 import 'package:miru_anime/widgets/app_button.dart';
+import 'package:miru_anime/widgets/scroll_edge.dart';
 
 /// A page opened above the main ones.
 class AppPage extends StatelessWidget {
@@ -36,6 +37,9 @@ class PageLayout extends StatelessWidget {
   final Widget? trailing;
   final bool showsBack;
 
+  /// Under the title, and still like it while the page scrolls.
+  final Widget? header;
+
   /// The space of the title isn't in the padding that it sees.
   final WidgetBuilder builder;
 
@@ -45,31 +49,55 @@ class PageLayout extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.showsBack = false,
+    this.header,
     required this.builder,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: context.pagePadding.copyWith(bottom: 4),
-          child: Row(
-            children: [
-              if (showsBack) const PageBackButton(),
-              Expanded(child: _title(context)),
-              ?trailing,
-            ],
-          ),
-        ),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: Builder(builder: builder),
-          ),
-        ),
-      ],
+    // Not built again when the bar changes.
+    final content = MediaQuery.removePadding(
+      context: context,
+      removeTop: true,
+      child: Builder(builder: builder),
+    );
+    return ScrolledUnder(
+      builder: (context, isScrolled) {
+        final color = ScrollEdge.barColor(context, isScrolled: isScrolled);
+        return Column(
+          children: [
+            AnimatedContainer(
+              duration: ScrollEdge.duration,
+              color: color,
+              padding: context.pagePadding.copyWith(bottom: 4),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      if (showsBack) const PageBackButton(),
+                      Expanded(child: _title(context)),
+                      ?trailing,
+                    ],
+                  ),
+                  ?header,
+                ],
+              ),
+            ),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  content,
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: ScrollEdge(isVisible: isScrolled, color: color),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

@@ -15,6 +15,7 @@ import 'package:miru_anime/pages/home_page/tv_home_content.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/refresh_indicator.dart';
+import 'package:miru_anime/widgets/scroll_edge.dart';
 import 'package:miru_anime/widgets/skeleton.dart';
 import 'package:miru_anime/widgets/updater_app.dart';
 
@@ -93,7 +94,11 @@ class _HomePageState extends State<HomePage> {
             ? TvHomeContent(page: page, ongoing: ongoing)
             : AppRefreshIndicator(
                 onRefresh: _load,
-                child: HomeContent(page: page, ongoing: ongoing),
+                child: StatusBarEdge(
+                  // The image at the top can stay under the status bar.
+                  threshold: 120,
+                  child: HomeContent(page: page, ongoing: ongoing),
+                ),
               );
       },
     );

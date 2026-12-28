@@ -4,8 +4,8 @@
 /// The build warns about the empty ones, because the app can't log in there.
 abstract final class ClientIds {
   /// From https://anilist.co/settings/developer
-  static const anilist = '';
+  static const anilist = '61983';
 
   /// From https://myanimelist.net/apiconfig, with "other" as the app type.
-  static const myAnimeList = '';
+  static const myAnimeList = '099909d72a0573fe19405d4e16f3c6b7';
 }
