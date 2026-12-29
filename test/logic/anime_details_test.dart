@@ -8,7 +8,9 @@ import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/logic/anime_details.dart';
 
 import '../support/app.dart';
+import '../support/fake_details.dart';
 import '../support/fake_http.dart';
+import '../support/site_pages.dart';
 import '../support/objectbox.dart';
 
 class _FakeSync implements ProgressSync {
@@ -164,5 +166,32 @@ void main() {
     other.dispose();
 
     await expectLater(loading, completes);
+  });
+
+  test('a video with two episodes has the titles of both', () async {
+    final details = await openDetails(
+      body: animePage(otherServer: false, episodes: ['1-2', '3', '4-5', '5.5']),
+      episodes: const {
+        1: EpisodeInfo(title: 'Uno', image: 'image1'),
+        2: EpisodeInfo(title: 'Due', image: 'image2'),
+        3: EpisodeInfo(title: 'Tre', image: 'image3'),
+        4: EpisodeInfo(title: 'Quattro'),
+        5: EpisodeInfo(image: 'image5'),
+      },
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(details.episodes.map(details.titleOf).take(4), [
+      'Uno / Due',
+      'Tre',
+      'Quattro',
+      null,
+    ]);
+    expect(details.episodes.map(details.imageOf).take(4), [
+      'image1',
+      'image3',
+      'image5',
+      null,
+    ]);
   });
 }

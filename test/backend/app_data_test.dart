@@ -6,7 +6,9 @@ import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/app_data.dart';
 import 'package:miru_anime/backend/database/app_settings.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
+import 'package:miru_anime/backend/database/found_anime.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/account/account_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +35,8 @@ class _Images extends Fake implements BaseCacheManager {
   Future<void> emptyCache() async => isEmpty = true;
 }
 
+const _ids = MediaIds(anilist: 1);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   late _Library library;
@@ -54,6 +58,9 @@ void main() {
     const progress = WatchProgress('3', position: Duration(minutes: 5));
     await progress.save('saved');
     await progress.save('other');
+    await FoundAnime.save(_ids, const [
+      CatalogueAnime(animeID: 'a', title: 'A', link: '/play/a', ids: _ids),
+    ]);
   });
 
   test(
@@ -62,6 +69,7 @@ void main() {
       await data.clearTemporary();
 
       expect(await WatchProgress.load('other'), isNull);
+      expect(await FoundAnime.load(_ids), isNull);
       expect(images.isEmpty, isTrue);
 
       final progress = await WatchProgress.load('saved');

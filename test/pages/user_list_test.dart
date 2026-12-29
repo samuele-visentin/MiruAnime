@@ -5,10 +5,13 @@ import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
 import 'package:miru_anime/backend/database/saved_media_ids.dart';
+import 'package:miru_anime/backend/database/store.dart';
 import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 import 'package:miru_anime/navigation/app_tab.dart';
+import 'package:miru_anime/pages/anime_page/anime_page.dart';
+import 'package:miru_anime/pages/anime_page/anime_skeleton.dart';
 import 'package:miru_anime/pages/user_list_page/user_list_page.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/app.dart';
 import '../support/fake_http.dart';
 import '../support/fake_lists.dart';
+import '../support/objectbox.dart';
 
 class _Library extends Fake implements AnimeLibrary {
   final List<AnimeDatabase> saved;
@@ -60,6 +64,8 @@ void main() {
   }
 
   setUp(() async {
+    // The page of an anime uses the real library.
+    ObjectBox.store = openTestStore();
     SharedPreferences.setMockInitialValues({});
     await SavedMediaIds.save('a', const MediaIds(myAnimeList: 10));
     CachedNetworkImageProvider.defaultCacheManager = FakeImages();
@@ -131,6 +137,7 @@ void main() {
     await tester.tapAndSettle(find.text('Solo AniList'));
 
     expect(find.textContaining('non è su AnimeWorld'), findsOneWidget);
+    expect(find.text('Solo AniList'), findsOneWidget);
   });
 
   testWidgets('lets the user choose the version', (tester) async {
@@ -142,5 +149,11 @@ void main() {
 
     expect(find.text('Sub'), findsOneWidget);
     expect(find.text('Dub (ITA)'), findsOneWidget);
+    expect(find.byType(AnimePageSkeleton), findsOneWidget);
+
+    // Without a version there is nothing to show.
+    await tester.tapAndSettle(find.text('Annulla'));
+    expect(find.byType(AnimePage), findsNothing);
+    expect(find.text('Solo AniList'), findsOneWidget);
   });
 }

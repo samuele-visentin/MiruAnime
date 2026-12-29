@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
+import 'package:miru_anime/backend/database/found_anime.dart';
 import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
@@ -11,11 +12,18 @@ import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/logic/episode_catalogue.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/logic/online_lists.dart';
+
+/// Thrown when an anime of an online list is not on AnimeWorld.
+class AnimeNotFoundException implements Exception {
+  const AnimeNotFoundException();
+}
 
 /// The state of the page of an anime.
 class AnimeDetails extends ChangeNotifier {
@@ -29,9 +37,19 @@ class AnimeDetails extends ChangeNotifier {
   /// updated.
   final void Function(List<String> sites)? onSyncFailed;
 
-  /// If [url] is null, a random anime is shown.
+  /// The anime of an online list, that has to be found on AnimeWorld.
+  final ListedAnime? _listed;
+
+  /// Asks the user which version of the [_listed] anime to open, if there are
+  /// more. Null if the user doesn't want any.
+  final Future<CatalogueAnime?> Function(List<CatalogueAnime> versions)?
+  _chooseVersion;
+
+  /// If there are neither [url] nor [listed], a random anime is shown.
   AnimeDetails({
     this._url,
+    this._listed,
+    this._chooseVersion,
     AnimeWorldScraper? scraper,
     AnimeLibrary? library,
     this._sync = const ProgressSync(),
@@ -48,6 +66,9 @@ class AnimeDetails extends ChangeNotifier {
   AnimeDatabase? _saved;
   WatchProgress? _progress;
   int _server = 0;
+
+  /// The version chosen by the user, that is not asked again after an error.
+  String? _chosenID;
   bool _disposed = false;
   StreamSubscription<AnimeDatabase?>? _subscription;
   final _comments = <String, Future<List<UserComment>>>{};
@@ -135,8 +156,18 @@ class AnimeDetails extends ChangeNotifier {
 
   EpisodeInfo? _infoOf(AnimeWorldEpisode episode) {
     // Otherwise the sites may count the episodes in different ways.
-    final startsFromOne = int.tryParse(episodes.firstOrNull?.title ?? '') == 1;
-    return startsFromOne ? _episodeInfo[int.tryParse(episode.title)] : null;
+    final start = episodeRange(episodes.firstOrNull?.title ?? '')?.$1;
+    final range = episodeRange(episode.title);
+    if (start != 1 || range == null) return null;
+    final (first, last) = range;
+    if (first == last) return _episodeInfo[first];
+    // A video with more episodes: all their titles, and the first image.
+    final infos = [_episodeInfo[first], _episodeInfo[last]].nonNulls;
+    final titles = infos.map((info) => info.title).nonNulls.toSet();
+    return EpisodeInfo(
+      title: titles.isEmpty ? null : titles.join(' / '),
+      image: infos.map((info) => info.image).nonNulls.firstOrNull,
+    );
   }
 
   /// The title of [episode], or null if only its number is known.
@@ -162,8 +193,8 @@ class AnimeDetails extends ChangeNotifier {
     _error = null;
     _notify();
     try {
-      final url = _url ??= await _scraper.getRandomAnime();
-      final anime = await _scraper.getSpecificAnimePage(url);
+      final anime = await _loadPage();
+      if (anime == null) return;
       final progress = await WatchProgress.load(anime.animeID);
       if (_disposed) return;
       _anime = anime;
@@ -182,9 +213,50 @@ class AnimeDetails extends ChangeNotifier {
     _notify();
   }
 
+  /// Null if the user went back.
+  Future<AnimeWorldSpecificAnime?> _loadPage() async {
+    final listed = _listed;
+    if (listed == null || _url != null) {
+      return _scraper.getSpecificAnimePage(
+        _url ??= await _scraper.getRandomAnime(),
+      );
+    }
+    if (await FoundAnime.load(listed.ids) case final versions?) {
+      try {
+        final anime = await _loadVersion(versions);
+        final ids = anime?.mediaIds ?? const MediaIds();
+        if (ids.isEmpty || ids.matches(listed.ids)) return anime;
+      } catch (_) {
+        // The site may have changed its address. If the connection is missing,
+        // the search fails too, and what was found is kept.
+      }
+      _url = null;
+    }
+    final versions = await _scraper.findAnime(listed.titles, listed.ids);
+    if (versions.isEmpty) throw const AnimeNotFoundException();
+    await FoundAnime.save(listed.ids, versions);
+    return _loadVersion(versions);
+  }
+
+  Future<AnimeWorldSpecificAnime?> _loadVersion(
+    List<CatalogueAnime> versions,
+  ) async {
+    if (_disposed) return null;
+    final version =
+        versions.where((version) => version.animeID == _chosenID).firstOrNull ??
+        (versions.length == 1
+            ? versions.single
+            : await _chooseVersion?.call(versions));
+    if (version == null) return null;
+    _chosenID = version.animeID;
+    final anime = await _scraper.getSpecificAnimePage(version.link);
+    _url = version.link;
+    return anime;
+  }
+
   Future<void> _loadEpisodeInfo(AnimeWorldSpecificAnime anime) async {
     final numbers = episodes
-        .map((episode) => int.tryParse(episode.title))
+        .map((episode) => episodeRange(episode.title)?.$2)
         .nonNulls;
     if (numbers.isEmpty) return;
     final catalogue = EpisodeCatalogue.shared.load(

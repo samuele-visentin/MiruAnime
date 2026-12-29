@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/painting.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
+import 'package:miru_anime/backend/database/found_anime.dart';
 import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/sites/account/account_session.dart';
@@ -25,6 +26,7 @@ class AppData {
   Future<void> clearTemporary() async {
     await WatchProgress.forgetExcept(library.savedIDs);
     await SavedMediaIds.clear();
+    await FoundAnime.clear();
     await _clearSiteAndImages();
   }
 

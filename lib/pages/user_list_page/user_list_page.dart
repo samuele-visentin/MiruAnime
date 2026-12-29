@@ -9,7 +9,6 @@ import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/pages/anime_page/anime_page.dart';
-import 'package:miru_anime/pages/user_list_page/find_anime_dialog.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
 import 'package:miru_anime/utils/navigation.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
@@ -100,12 +99,9 @@ class _UserListPageState extends State<UserListPage> {
     }
   }
 
-  Future<void> _open(ListedAnime anime) async {
-    if (!anime.isOnlyOnline) return openAnime(context, anime);
-    final found = await FindAnimeDialog.show(context, anime);
-    if (found == null || !mounted) return;
-    await openPage(context, AnimePage(url: found.link));
-  }
+  void _open(ListedAnime anime) => anime.isOnlyOnline
+      ? openPage(context, AnimePage.listed(anime))
+      : openAnime(context, anime);
 
   void _chooseSort() => showAppDialog<void>(
     context: context,
