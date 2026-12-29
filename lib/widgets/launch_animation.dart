@@ -1,6 +1,3 @@
-import 'dart:math';
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 /// The logo of the app, in a square of 288 dp.
@@ -47,12 +44,13 @@ abstract final class LaunchLogo {
 }
 
 /// Continues the splash screen of the system when the app starts: the A comes out from
-/// under the M, then the logo turns into strips of light and opens on [child].
+/// under the M, then the logo fades into [child].
 ///
-/// [child] is there from the first frame, so it loads in the meantime. A touch
+/// It is short because the user sees it every time the app starts. [child]
+/// is there from the first frame, so it loads in the meantime. A touch
 /// ends the animation, that is not shown if the user prefers less motion.
 class LaunchAnimation extends StatefulWidget {
-  static const duration = Duration(milliseconds: 1700);
+  static const duration = Duration(milliseconds: 800);
 
   final Widget child;
   const LaunchAnimation({super.key, required this.child});
@@ -123,59 +121,28 @@ class _LaunchAnimationState extends State<LaunchAnimation>
 @visibleForTesting
 class LaunchPainter extends CustomPainter {
   /// The A slides to its place, while the leg of the M over it gets shorter.
-  static const _appear = Interval(0.08, 0.42, curve: Curves.easeInOutCubic);
+  static const _appear = Interval(0.05, 0.62, curve: Curves.easeInOutCubic);
 
   /// How far the A comes from. There it is all under the M.
   static const _slide = 63.0;
 
-  /// The letters turn into strips of light.
-  static const _light = Interval(0.44, 0.7, curve: Curves.easeInOut);
-
-  /// The logo comes closer, until it is around the screen.
-  static const _zoom = Interval(0.52, 1, curve: Curves.easeInQuad);
-  static const _lastScale = 16.0;
-
   /// The page appears.
-  static const _open = Interval(0.72, 0.96, curve: Curves.easeInOut);
-  static const _fade = Interval(0.8, 1, curve: Curves.easeIn);
+  static const _open = Interval(0.74, 1, curve: Curves.easeInOut);
 
   static final _m = LaunchLogo.parse(LaunchLogo.mPath);
   static final _a = LaunchLogo.parse(LaunchLogo.aPath);
 
-  static const _strips = [
-    Color(0xFF165EA6),
-    Color(0xFF4FC3FF),
-    Color(0xFF3B1F8F),
-    Color(0xFFFF007F),
-    Color(0xFF6A2BD9),
-    Color(0xFFFF6EB4),
-    Color(0xFF1B0B45),
-    Color(0xFF8E5BFF),
-    Color(0xFFC2006B),
-    Color(0xFF2A7FD4),
-    Color(0xFF240F55),
-    Color(0xFFFF3D9A),
-  ];
-
   final Animation<double> animation;
   LaunchPainter(this.animation) : super(repaint: animation);
 
-  /// From the coordinates of the logo to those of a screen of [size].
+  /// Where the square of the logo is, on a screen of [size].
   @visibleForTesting
-  static Matrix4 transformAt(double time, Size size) {
-    final center = size.center(Offset.zero);
-    // Each instant the logo grows by the same proportion, as if it came closer.
-    final scale = pow(_lastScale, _zoom.transform(time)).toDouble();
+  static Offset positionAt(double time, Size size) {
     // At the beginning the M is where the splash screen of the system has it.
     final shift = LaunchLogo.mShift * (1 - _appear.transform(time));
-    return Matrix4.translationValues(center.dx, center.dy, 0)
-      ..scaleByDouble(scale, scale, 1, 1)
-      ..translateByDouble(
-        shift - LaunchLogo.size / 2,
-        -LaunchLogo.size / 2,
-        0,
-        1,
-      );
+    return size.center(
+      Offset(shift - LaunchLogo.size / 2, -LaunchLogo.size / 2),
+    );
   }
 
   /// What is visible of the M: its right leg gets shorter up to the cut of the logo.
@@ -239,43 +206,21 @@ class LaunchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final time = animation.value;
+    final opacity = 1 - _open.transform(time);
+    final position = positionAt(time, size);
     canvas
-      ..clipRect(Offset.zero & size)
       ..drawRect(
         Offset.zero & size,
-        Paint()
-          ..color = LaunchLogo.background.withValues(
-            alpha: 1 - _open.transform(time),
-          ),
+        Paint()..color = LaunchLogo.background.withValues(alpha: opacity),
       )
-      ..transform(transformAt(time, size).storage);
-    final light = _light.transform(time);
-    final opacity = 1 - _fade.transform(time);
-    for (final (path, color) in [
-      (mAt(time), LaunchLogo.mColor),
-      (aAt(time), LaunchLogo.aColor),
-    ]) {
-      if (light < 1) {
-        canvas.drawPath(path, Paint()..color = color);
-      }
-      if (light > 0) canvas.drawPath(path, _lightPaint(time, light * opacity));
-    }
-  }
-
-  /// Thin strips along the letters, that flow while the logo comes closer.
-  static Paint _lightPaint(double time, double opacity) {
-    const width = 26.0;
-    final x = 60 + time * 40;
-    return Paint()
-      // Only the alpha of this color counts.
-      ..color = Colors.black.withValues(alpha: opacity)
-      ..shader = ui.Gradient.linear(
-        Offset(x, 100),
-        // A little inclined, like the letters.
-        Offset(x + width, 100 + width * 0.33),
-        _strips,
-        [for (var i = 0; i < _strips.length; i++) i / (_strips.length - 1)],
-        TileMode.mirror,
+      ..translate(position.dx, position.dy)
+      ..drawPath(
+        mAt(time),
+        Paint()..color = LaunchLogo.mColor.withValues(alpha: opacity),
+      )
+      ..drawPath(
+        aAt(time),
+        Paint()..color = LaunchLogo.aColor.withValues(alpha: opacity),
       );
   }
 

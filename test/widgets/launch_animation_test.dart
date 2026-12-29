@@ -49,9 +49,8 @@ void main() {
     ('television', television),
   ]) {
     test('on a $name the M starts in the center, and then the logo is', () {
-      Rect boundsAt(double time, Path path) => path
-          .transform(LaunchPainter.transformAt(time, size).storage)
-          .getBounds();
+      Rect boundsAt(double time, Path path) =>
+          path.shift(LaunchPainter.positionAt(time, size)).getBounds();
       final center = size.center(Offset.zero);
 
       final m = boundsAt(0, LaunchPainter.mAt(0));
@@ -60,9 +59,9 @@ void main() {
       expect(m.width, moreOrLessEquals(122.1, epsilon: 0.1));
 
       final logo = boundsAt(
-        0.45,
-        LaunchPainter.mAt(0.45),
-      ).expandToInclude(boundsAt(0.45, LaunchPainter.aAt(0.45)));
+        0.7,
+        LaunchPainter.mAt(0.7),
+      ).expandToInclude(boundsAt(0.7, LaunchPainter.aAt(0.7)));
       expect(logo.center.dx, moreOrLessEquals(center.dx, epsilon: 0.2));
       expect(logo.width, moreOrLessEquals(160, epsilon: 0.1));
     });
@@ -76,13 +75,13 @@ void main() {
     expect(m.contains(onLeg), isTrue);
     expect(LaunchPainter.aAt(0).getBounds().width, lessThan(1));
 
-    expect(LaunchPainter.mAt(0.45).contains(onLeg), isFalse);
-    final a = LaunchPainter.aAt(0.45);
+    expect(LaunchPainter.mAt(0.7).contains(onLeg), isFalse);
+    final a = LaunchPainter.aAt(0.7);
     expect(a.contains(onLeg), isTrue);
     expect(a.contains(outside), isTrue);
 
     // Under it, not over: a point is never in both letters.
-    for (var time = 0.0; time <= 0.5; time += 0.05) {
+    for (var time = 0.0; time <= 0.7; time += 0.05) {
       final (m, a) = (LaunchPainter.mAt(time), LaunchPainter.aAt(time));
       for (var x = 60.3; x < 230; x += 3) {
         for (var y = 100.3; y < 190; y += 3) {
@@ -97,7 +96,7 @@ void main() {
     }
     // Nothing is left of the end of the leg.
     expect(
-      LaunchPainter.mAt(0.45).getBounds().right,
+      LaunchPainter.mAt(0.7).getBounds().right,
       moreOrLessEquals(LaunchLogo.cutEnd.dx, epsilon: 0.1),
     );
   });
