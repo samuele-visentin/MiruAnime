@@ -10,6 +10,7 @@ import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/navigation/main_shell.dart';
 import 'package:miru_anime/utils/no_scroll_behavior.dart';
+import 'package:miru_anime/widgets/launch_animation.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -47,6 +48,8 @@ class MiruAnimeApp extends StatelessWidget {
         title: 'MiruAnime',
         debugShowCheckedModeBanner: false,
         home: const MainShell(),
+        // Over the dialogs that open at the start too.
+        builder: (_, child) => LaunchAnimation(child: child!),
         theme: themeAppPurple,
         darkTheme: themeAppAmoled,
         themeMode: context.watch<AppTheme>().mode,
