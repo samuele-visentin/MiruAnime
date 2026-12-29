@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/logic/paged_list.dart';
 import 'package:miru_anime/layout/form_factor.dart';
+import 'package:miru_anime/utils/no_scroll_behavior.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
 import 'package:miru_anime/widgets/refresh_indicator.dart';
@@ -32,6 +33,9 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   static const _distanceFromEnd = 400;
 
   PagedList<T> get _list => widget.list;
+
+  /// Always the same function, so that the lists don't rebuild for it.
+  bool _hasMore() => _list.hasMore;
 
   @override
   void initState() {
@@ -80,7 +84,12 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   }
 
   Widget _content() {
-    if (_list.page > 0) return widget.builder(_list.items);
+    if (_list.page > 0) {
+      return ScrollConfiguration(
+        behavior: NoScrollBehavior(hasMore: _hasMore),
+        child: widget.builder(_list.items),
+      );
+    }
     final error = _list.error;
     return error == null
         ? widget.loading
