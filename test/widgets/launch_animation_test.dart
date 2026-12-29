@@ -29,13 +29,13 @@ void main() {
         ),
       );
 
-  test('the logo is the one of the splash screen of Android', () {
+  test('the M is the one of the splash screen of Android', () {
     String read(String path) =>
         File('android/app/src/main/res/$path').readAsStringSync();
     final logo = read('drawable/launch_logo.xml');
 
     expect(logo, contains('"${LaunchLogo.mPath}"'));
-    expect(logo, contains('"${LaunchLogo.aPath}"'));
+    expect(logo, contains('translateX="${LaunchLogo.mShift}"'));
     final color = LaunchLogo.background.toARGB32().toRadixString(16);
     expect(
       read('values/colors.xml').toLowerCase(),
@@ -48,27 +48,59 @@ void main() {
     ('tablet', tablet),
     ('television', television),
   ]) {
-    test('on a $name it goes from the splash screen to the whole page', () {
-      // The logo is in the center, with its size.
-      final start = LaunchPainter.transformAt(0, size);
-      const corner = Offset(64, 100.89);
-      final moved = MatrixUtils.transformPoint(start, corner);
-      final expected =
-          size.center(Offset.zero) + corner - const Offset(144, 144);
-      expect(moved.dx, moreOrLessEquals(expected.dx, epsilon: 0.01));
-      expect(moved.dy, moreOrLessEquals(expected.dy, epsilon: 0.01));
+    test('on a $name the M starts in the center, and then the logo is', () {
+      Rect boundsAt(double time, Path path) => path
+          .transform(LaunchPainter.transformAt(time, size).storage)
+          .getBounds();
+      final center = size.center(Offset.zero);
 
-      final window = LaunchPainter.windowAt(1, size);
-      for (final point in [
-        Offset.zero,
-        Offset(size.width, 0),
-        Offset(0, size.height),
-        Offset(size.width, size.height),
-      ]) {
-        expect(window.contains(point), isTrue, reason: '$point');
-      }
+      final m = boundsAt(0, LaunchPainter.mAt(0));
+      expect(m.center.dx, moreOrLessEquals(center.dx, epsilon: 0.2));
+      expect(m.center.dy, moreOrLessEquals(center.dy, epsilon: 0.2));
+      expect(m.width, moreOrLessEquals(122.1, epsilon: 0.1));
+
+      final logo = boundsAt(
+        0.45,
+        LaunchPainter.mAt(0.45),
+      ).expandToInclude(boundsAt(0.45, LaunchPainter.aAt(0.45)));
+      expect(logo.center.dx, moreOrLessEquals(center.dx, epsilon: 0.2));
+      expect(logo.width, moreOrLessEquals(160, epsilon: 0.1));
     });
   }
+
+  test('the A comes out from under the M', () {
+    // Visible in the final logo, on the leg of the M and out of it.
+    const onLeg = Offset(168, 170);
+    const outside = Offset(212, 110);
+    final m = LaunchPainter.mAt(0);
+    expect(m.contains(onLeg), isTrue);
+    expect(LaunchPainter.aAt(0).getBounds().width, lessThan(1));
+
+    expect(LaunchPainter.mAt(0.45).contains(onLeg), isFalse);
+    final a = LaunchPainter.aAt(0.45);
+    expect(a.contains(onLeg), isTrue);
+    expect(a.contains(outside), isTrue);
+
+    // Under it, not over: a point is never in both letters.
+    for (var time = 0.0; time <= 0.5; time += 0.05) {
+      final (m, a) = (LaunchPainter.mAt(time), LaunchPainter.aAt(time));
+      for (var x = 60.3; x < 230; x += 3) {
+        for (var y = 100.3; y < 190; y += 3) {
+          final point = Offset(x, y);
+          expect(
+            m.contains(point) && a.contains(point),
+            isFalse,
+            reason: '$point at $time',
+          );
+        }
+      }
+    }
+    // Nothing is left of the end of the leg.
+    expect(
+      LaunchPainter.mAt(0.45).getBounds().right,
+      moreOrLessEquals(LaunchLogo.cutEnd.dx, epsilon: 0.1),
+    );
+  });
 
   testWidgets('the page is there from the first frame, and is kept', (
     tester,
