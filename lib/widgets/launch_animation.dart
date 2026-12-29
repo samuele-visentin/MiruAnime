@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:miru_anime/layout/form_factor.dart';
 
 /// The logo of the app, in a square of 288 dp.
 ///
@@ -76,7 +77,8 @@ class _LaunchAnimationState extends State<LaunchAnimation>
   void initState() {
     super.initState();
     // The first frame is the slowest: the animation would lose its beginning.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Device.waitForSplash();
       if (mounted && !_isOver) _controller.forward();
     });
   }
@@ -92,6 +94,19 @@ class _LaunchAnimationState extends State<LaunchAnimation>
     _controller.dispose();
     super.dispose();
   }
+
+  /// The height of the bar of the system under the app, if it isn't part of it: the
+  /// splash screen of the system is in the center of the screen with the bar.
+  double get _barHeight {
+    final view = View.of(context);
+    final height =
+        (view.display.size.height - view.physicalSize.height) /
+        view.devicePixelRatio;
+    // Otherwise the app is in a window.
+    return height > 0 && height <= _maxBarHeight ? height : 0;
+  }
+
+  static const _maxBarHeight = 64.0;
 
   void _end() {
     if (!_isOver) setState(() => _isOver = true);
@@ -109,7 +124,9 @@ class _LaunchAnimationState extends State<LaunchAnimation>
               behavior: HitTestBehavior.opaque,
               onPointerUp: (_) => _end(),
               child: RepaintBoundary(
-                child: CustomPaint(painter: LaunchPainter(_controller)),
+                child: CustomPaint(
+                  painter: LaunchPainter(_controller, barHeight: _barHeight),
+                ),
               ),
             ),
           ),
@@ -133,7 +150,11 @@ class LaunchPainter extends CustomPainter {
   static final _a = LaunchLogo.parse(LaunchLogo.aPath);
 
   final Animation<double> animation;
-  LaunchPainter(this.animation) : super(repaint: animation);
+
+  /// How much of the screen is under the app.
+  final double barHeight;
+  LaunchPainter(this.animation, {this.barHeight = 0})
+    : super(repaint: animation);
 
   /// Where the square of the logo is, on a screen of [size].
   @visibleForTesting
@@ -207,7 +228,7 @@ class LaunchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final time = animation.value;
     final opacity = 1 - _open.transform(time);
-    final position = positionAt(time, size);
+    final position = positionAt(time, size + Offset(0, barHeight));
     canvas
       ..drawRect(
         Offset.zero & size,
@@ -226,5 +247,5 @@ class LaunchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LaunchPainter oldDelegate) =>
-      oldDelegate.animation != animation;
+      oldDelegate.animation != animation || oldDelegate.barHeight != barHeight;
 }

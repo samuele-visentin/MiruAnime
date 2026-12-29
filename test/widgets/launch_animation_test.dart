@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/widgets/launch_animation.dart';
@@ -7,12 +8,20 @@ import 'package:miru_anime/widgets/launch_animation.dart';
 import '../support/app.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final animation = find.byWidgetPredicate(
     (widget) => widget is CustomPaint && widget.painter is LaunchPainter,
   );
   var taps = 0;
 
-  setUp(() => taps = 0);
+  setUp(() {
+    taps = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('miru_anime/device'),
+          (_) async => null,
+        );
+  });
 
   Future<void> show(WidgetTester tester, {bool reduced = false}) =>
       tester.pumpWidget(
@@ -118,6 +127,24 @@ void main() {
     expect(tester.element(find.text('Pagina')), same(page));
     await tester.tap(find.text('Pagina'));
     expect(taps, 1);
+  });
+
+  testWidgets('the logo stays in the center of the screen, bar included', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(1080, 2340);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+    for (final (height, bar) in [(2340.0, 0), (2400.0, 30), (3000.0, 0)]) {
+      tester.view.display.size = Size(1080, height);
+      await tester.pumpWidget(const SizedBox());
+      await show(tester);
+      final painter = tester.widget<CustomPaint>(animation).painter;
+      expect((painter! as LaunchPainter).barHeight, bar, reason: '$height');
+    }
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a touch ends it, and does not press what is under it', (

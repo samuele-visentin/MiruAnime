@@ -63,6 +63,19 @@ abstract final class Device {
     }
   }
 
+  /// Waits for the splash screen of the system to be gone. Android doesn't always say
+  /// it, so the wait is short.
+  static Future<void> waitForSplash() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel
+          .invokeMethod<void>('waitForSplash')
+          .timeout(const Duration(milliseconds: 400), onTimeout: () {});
+    } on MissingPluginException {
+      // Nothing to wait for.
+    }
+  }
+
   /// Shows the page at [url] over the app: on a television, with a pointer that is
   /// moved by the remote control, and on iPhone and iPad with Safari, in a sheet.
   ///
