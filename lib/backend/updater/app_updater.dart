@@ -8,7 +8,7 @@ class AppUpdater {
       'https://api.github.com/repos/samuele-visentin/MiruAnime/releases/latest';
 
   /// The one of this app. It has to be the same as in pubspec.yaml.
-  static const version = 'v2.0.0';
+  static const version = 'v2.0.1';
 
   final Dio _dio;
 
