@@ -121,7 +121,7 @@ class _HomeSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                SkeletonBox(width: 220, height: 64),
+                SkeletonBox(width: 200, height: 64),
                 SkeletonBox(width: 62, height: AppButton.height, radius: 16),
               ],
             ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/server.dart';
@@ -36,7 +38,10 @@ class SliverEpisodes extends StatelessWidget {
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
                 crossAxisSpacing: 28,
-                mainAxisExtent: _EpisodeLine.heightOf(context),
+                mainAxisExtent: _EpisodeLine.heightOf(
+                  context,
+                  hasImages: details.hasImages,
+                ),
               ),
               itemCount: episodes.length,
               itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
@@ -56,35 +61,41 @@ class _EpisodeLine extends StatelessWidget {
   static const _numberHeight = 20.0;
   static const _titleHeight = 16.0;
 
-  /// Enough for the number and two lines of title, also with a bigger text.
-  static double heightOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(_numberHeight + _titleHeight * 2) +
-      16;
+  /// Enough for the number and two lines of title, also with a bigger text, and
+  /// for the images.
+  static double heightOf(BuildContext context, {required bool hasImages}) {
+    final text = MediaQuery.textScalerOf(context)
+        .scale(_numberHeight + _titleHeight * 2);
+    final image = hasImages ? _EpisodeImage.sizeOf(context).height : 0.0;
+    return max(text, image) + 16;
+  }
 
   Widget _number(
     BuildContext context, {
     required bool isLast,
     required Color color,
-  }) => Row(
-    children: [
-      Flexible(
-        child: Text(
+  }) => FittedBox(
+    // The whole number is always readable.
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Row(
+      children: [
+        Text(
           'Episodio ${episode.title}',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.texts.titleMedium!.copyWith(color: color),
         ),
-      ),
-      if (isLast) ...[
-        const SizedBox(width: 6),
-        Icon(
-          Icons.history_rounded,
-          semanticLabel: 'Ultimo visto',
-          color: color,
-          size: 18,
-        ),
+        if (isLast) ...[
+          const SizedBox(width: 6),
+          Icon(
+            Icons.history_rounded,
+            semanticLabel: 'Ultimo visto',
+            color: color,
+            size: 18,
+          ),
+        ],
       ],
-    ],
+    ),
   );
 
   @override
@@ -164,23 +175,34 @@ class _EpisodeLine extends StatelessWidget {
 
 /// The image of an episode, that starts it.
 class _EpisodeImage extends StatelessWidget {
-  static const _width = 92.0;
-  static const _height = 52.0;
+  static const _minWidth = 92.0;
+  static const _maxWidth = 124.0;
 
   final String url;
   final VoidCallback onError;
   const _EpisodeImage(this.url, {required this.onError});
 
+  /// On phones it takes a third of the line, if the text has enough space.
+  static Size sizeOf(BuildContext context) {
+    final width = FormFactor.of(context).isPhone
+        ? (context.sidePadding.deflateSize(MediaQuery.sizeOf(context)).width /
+                  3)
+              .clamp(_minWidth, _maxWidth)
+        : _minWidth;
+    return Size(width, width * 9 / 16);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final size = sizeOf(context);
     return Stack(
       alignment: Alignment.center,
       children: [
         CoverImage(
           url: url,
-          width: _width,
-          height: _height,
+          width: size.width,
+          height: size.height,
           radius: 8,
           onError: onError,
         ),

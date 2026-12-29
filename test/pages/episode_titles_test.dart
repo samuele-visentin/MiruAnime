@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/pages/anime_page/anime_page.dart';
+import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app.dart';
@@ -24,9 +25,12 @@ void main() {
       3: EpisodeInfo(),
     },
     double textScale = 1,
+    bool loadingImages = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
-    CachedNetworkImageProvider.defaultCacheManager = FakeImages();
+    CachedNetworkImageProvider.defaultCacheManager = FakeImages(
+      loading: loadingImages,
+    );
     tester.useScreen(size);
     final details = (await tester.runAsync(() async {
       final details = await openDetails(
@@ -72,6 +76,41 @@ void main() {
         greaterThanOrEqualTo(tester.getBottomLeft(episode(2)).dy - 1),
       );
       expect(episode(3), findsOneWidget);
+    });
+  }
+
+  for (final (width, expected) in [
+    (320.0, 280 / 3),
+    (390.0, 350 / 3),
+    (430.0, 124.0),
+    (tablet.width, 92.0),
+  ]) {
+    testWidgets('the images fit in a screen $width wide', (tester) async {
+      await show(
+        tester,
+        Size(width, 900),
+        loadingImages: true,
+        episodes: {
+          for (var i = 1; i <= 3; i++)
+            i: EpisodeInfo(title: long, image: 'https://image/$width-$i.jpg'),
+        },
+      );
+      await tester.scrollUntilVisible(
+        episode(3),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      final image = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CoverImage &&
+              widget.url == 'https://image/$width-3.jpg',
+        ),
+      );
+
+      expect(image.width, moreOrLessEquals(expected, epsilon: 0.1));
+      expect(image.width / image.height, moreOrLessEquals(16 / 9));
+      expect(tester.takeException(), isNull);
     });
   }
 
