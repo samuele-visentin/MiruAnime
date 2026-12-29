@@ -1,8 +1,10 @@
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/logic/anime_details.dart';
+import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/navigation/side_bar.dart';
 import 'package:miru_anime/pages/anime_page/anime_skeleton.dart';
 import 'package:miru_anime/pages/anime_page/layouts/phone_layout.dart';
@@ -11,13 +13,19 @@ import 'package:miru_anime/pages/anime_page/layouts/tv_layout.dart';
 import 'package:miru_anime/pages/anime_page/server_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
+import 'package:miru_anime/widgets/dropdown_alert.dart';
 
 /// Everything about an anime: its episodes, the details and the comments.
 class AnimePage extends StatefulWidget {
-  /// Null for a random anime.
+  /// Null for a random anime, or for the one of [listed].
   final String? url;
-  const AnimePage({super.key, required String this.url});
-  const AnimePage.random({super.key}) : url = null;
+
+  /// An anime of an online list, that is searched while the page loads.
+  final ListedAnime? listed;
+
+  const AnimePage({super.key, required String this.url}) : listed = null;
+  const AnimePage.random({super.key}) : url = null, listed = null;
+  const AnimePage.listed(ListedAnime this.listed, {super.key}) : url = null;
 
   @override
   State<AnimePage> createState() => _AnimePageState();
@@ -26,6 +34,8 @@ class AnimePage extends StatefulWidget {
 class _AnimePageState extends State<AnimePage> {
   late final _details = AnimeDetails(
     url: widget.url,
+    listed: widget.listed,
+    chooseVersion: _chooseVersion,
     onSyncFailed: (sites) => Fluttertoast.showToast(
       msg: 'Aggiornamento non riuscito su ${sites.join(' e ')}',
       toastLength: Toast.LENGTH_LONG,
@@ -36,6 +46,28 @@ class _AnimePageState extends State<AnimePage> {
   void initState() {
     super.initState();
     _details.load();
+  }
+
+  /// Goes back if the user doesn't choose any.
+  Future<CatalogueAnime?> _chooseVersion(List<CatalogueAnime> versions) async {
+    final version = await showAppDialog<CatalogueAnime>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: widget.listed!.title,
+        closeLabel: 'Annulla',
+        options: [
+          for (final (index, version) in versions.indexed)
+            DialogOption(
+              label: version.title,
+              icon: Icons.play_arrow_rounded,
+              autofocus: index == 0,
+              onTap: () => Navigator.of(context).pop(version),
+            ),
+        ],
+      ),
+    );
+    if (version == null && mounted) Navigator.of(context).pop();
+    return version;
   }
 
   @override
@@ -64,6 +96,17 @@ class _AnimePageState extends State<AnimePage> {
   /// The user can go back also while the page loads.
   Widget _unloaded() => switch (_details.error) {
     null => const AnimePageSkeleton(),
+    AnimeNotFoundException() => PageLayout(
+      title: widget.listed!.title,
+      showsBack: true,
+      builder: (context) => Padding(
+        padding: context.pagePadding,
+        child: const Text(
+          'Questo anime non è su AnimeWorld, quindi non si può guardare '
+          'dall\'app.',
+        ),
+      ),
+    ),
     final error => PageLayout(
       title: '',
       showsBack: true,

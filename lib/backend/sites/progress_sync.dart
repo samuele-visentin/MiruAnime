@@ -10,6 +10,18 @@ import 'package:miru_anime/logic/online_lists.dart';
 /// The number of an episode: `"12"` -> 12, `"12-13"` -> 13.
 int? episodeNumber(String title) => int.tryParse(title.split('-').last.trim());
 
+/// The first and the last number of an episode, that can be more than one in
+/// the same video: `"12"` -> 12 and 12, `"12-13"` -> 12 and 13. Null for the
+/// others, such as `"12.5"`.
+(int first, int last)? episodeRange(String title) => switch (title
+    .split('-')
+    .map((part) => int.tryParse(part.trim()))
+    .toList()) {
+  [final number?] => (number, number),
+  [final first?, final last?] when first <= last => (first, last),
+  _ => null,
+};
+
 /// Keeps the lists of the user on AniList and MyAnimeList up to date.
 ///
 /// Every method returns the names of the sites that couldn't be updated, and

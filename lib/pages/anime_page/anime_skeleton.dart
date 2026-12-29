@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/layout/form_factor.dart';
 import 'package:miru_anime/widgets/anime_card.dart';
@@ -49,19 +51,35 @@ class AnimePageSkeleton extends StatelessWidget {
     children: children,
   );
 
+  /// How many rows fit in about two thirds of the screen, under what is [above].
+  static int _rowsIn(
+    BuildContext context, {
+    double above = 0,
+    required double height,
+  }) {
+    final space = MediaQuery.sizeOf(context).height * 2 / 3 - above;
+    return max(1, (space / height).round());
+  }
+
+  static const _tabsHeight = 54.0;
+
+  /// The height of an episode, with the space above it.
+  static const _episodeHeight = 68.0;
+
   /// The tabs and the first episodes.
   static List<Widget> _episodes(int count) => [
-    const SkeletonBox(height: 54, radius: 16),
+    const SkeletonBox(height: _tabsHeight, radius: 16),
     for (var i = 0; i < count; i++)
       const Padding(
         padding: EdgeInsets.only(top: 14),
-        child: SkeletonBox(height: 54),
+        child: SkeletonBox(height: _episodeHeight - 14),
       ),
   ];
 
-  Widget _phone(BuildContext context) => _list(
-    context.sidePadding.copyWith(top: MediaQuery.paddingOf(context).top + 98),
-    [
+  Widget _phone(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top + 98;
+    const header = 112 * AnimeCard.posterRatio + 40 + AppButton.height;
+    return _list(context.sidePadding.copyWith(top: top), [
       Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         spacing: 16,
@@ -74,9 +92,15 @@ class AnimePageSkeleton extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: 20),
         child: _button,
       ),
-      ..._episodes(8),
-    ],
-  );
+      ..._episodes(
+        _rowsIn(
+          context,
+          above: top + header + _tabsHeight,
+          height: _episodeHeight,
+        ),
+      ),
+    ]);
+  }
 
   Widget _tablet(BuildContext context) {
     final padding = context.pagePadding;
@@ -93,34 +117,50 @@ class AnimePageSkeleton extends StatelessWidget {
               _button,
             ]),
           ),
-          Expanded(child: _list(padding, _episodes(10))),
+          Expanded(
+            child: _list(
+              padding,
+              _episodes(
+                _rowsIn(
+                  context,
+                  above: padding.top + _tabsHeight,
+                  height: _episodeHeight,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _tv(BuildContext context) => _list(context.pagePadding, [
-    Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: 24,
-      children: [
-        _poster(132),
-        const Expanded(
-          child: Align(alignment: Alignment.bottomLeft, child: _title),
-        ),
-      ],
-    ),
-    const SizedBox(height: 40),
-    for (var row = 0; row < 3; row++)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(
-          spacing: 14,
-          children: [
-            for (var i = 0; i < 6; i++)
-              const Expanded(child: SkeletonBox(height: 72, radius: 14)),
-          ],
-        ),
+  Widget _tv(BuildContext context) {
+    final padding = context.pagePadding;
+    const header = 132 * AnimeCard.posterRatio + 40;
+    final rows = _rowsIn(context, above: padding.top + header, height: 86);
+    return _list(padding, [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 24,
+        children: [
+          _poster(132),
+          const Expanded(
+            child: Align(alignment: Alignment.bottomLeft, child: _title),
+          ),
+        ],
       ),
-  ]);
+      const SizedBox(height: 40),
+      for (var row = 0; row < rows; row++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            spacing: 14,
+            children: [
+              for (var i = 0; i < 6; i++)
+                const Expanded(child: SkeletonBox(height: 72, radius: 14)),
+            ],
+          ),
+        ),
+    ]);
+  }
 }

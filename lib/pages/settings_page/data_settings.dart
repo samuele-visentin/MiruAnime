@@ -72,8 +72,9 @@ class DataSettings extends StatelessWidget {
       children: [
         Text('Dati sul dispositivo', style: texts.titleLarge),
         Text(
-          'La cache comprende le immagini e gli ultimi episodi visti degli '
-          'anime che non sono nella tua lista.',
+          'La cache comprende le immagini, gli anime delle tue liste online '
+          'già trovati su AnimeWorld e gli ultimi episodi visti degli anime '
+          'che non sono nella tua lista.',
           style: texts.bodySmall!.copyWith(
             color: context.colors.onSurfaceVariant,
           ),
