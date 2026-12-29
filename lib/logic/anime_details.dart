@@ -150,6 +150,8 @@ class AnimeDetails extends ChangeNotifier {
     return _brokenImages.contains(image) ? null : image;
   }
 
+  bool get hasImages => episodes.any((episode) => imageOf(episode) != null);
+
   /// Goes back to the plain look for [episode], whose image can't be loaded.
   void removeImage(AnimeWorldEpisode episode) {
     if (imageOf(episode) case final image?) _brokenImages.add(image);
