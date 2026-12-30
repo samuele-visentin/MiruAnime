@@ -108,8 +108,9 @@ flutter symbolize -i error.txt -d symbols/2.0.3/app.android-arm64.symbols
 
 The other options are in `dart run tool/build.dart --help`.
 
-The *Build* workflow on GitHub runs the tests and the same command for both systems, only when you ask for
-it. The packages are at the bottom of the page of the run. To start it:
+The *Build* workflow on GitHub runs the tests and builds the `.ipa`, only when you ask for it. The APKs of the
+releases are built on your computer, so GitHub builds them only if you choose it in *Run workflow*, to try
+them. The packages are at the bottom of the page of the run. To start it:
 
 - write `[run ci]` in the message of the last commit of a push; or
 - in the *Actions* tab, choose *Build* and then *Run workflow*.
