@@ -103,7 +103,7 @@ every version you publish: without them, the errors of that version can't be rea
 a text file and run:
 
 ```sh
-flutter symbolize -i error.txt -d symbols/2.0.2/app.android-arm64.symbols
+flutter symbolize -i error.txt -d symbols/2.0.3/app.android-arm64.symbols
 ```
 
 The other options are in `dart run tool/build.dart --help`.
