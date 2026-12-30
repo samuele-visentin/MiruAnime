@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
+import 'package:miru_anime/widgets/press_fill.dart';
 
 /// An element that can be pressed with a finger, the mouse, the keyboard or a
 /// remote control, and that shows when it has the focus.
@@ -32,20 +33,26 @@ class Pressable extends StatefulWidget {
     this.isSelected,
   });
 
-  /// Draws the focus around [child].
+  /// Draws the focus around [child], and fills it with [pressColor] while it is
+  /// pressed.
   Pressable.outlined({
     super.key,
     required this.onTap,
     required Widget child,
     required double radius,
+    Color? pressColor,
     this.onLongPress,
     this.onFocus,
     this.autofocus = false,
     this.focusNode,
     this.semanticLabel,
     this.isSelected,
-  }) : builder = ((_, isFocused) =>
-           FocusRing(isVisible: isFocused, radius: radius, child: child));
+  }) : builder = ((_, isFocused) => FocusRing(
+         isVisible: isFocused,
+         radius: radius,
+         pressColor: pressColor,
+         child: child,
+       ));
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -63,6 +70,7 @@ class _PressableState extends State<Pressable> {
   static const _revealMargin = 16.0;
 
   bool _hasFocus = false;
+  final _press = PressNotifier();
 
   /// Whether the confirmation key went down on this element, and has not been
   /// used yet.
@@ -87,6 +95,7 @@ class _PressableState extends State<Pressable> {
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
+    _press.dispose();
     super.dispose();
   }
 
@@ -101,6 +110,7 @@ class _PressableState extends State<Pressable> {
       _reveal();
     } else {
       _isKeyDown = false;
+      _press.end();
     }
   }
 
@@ -127,14 +137,17 @@ class _PressableState extends State<Pressable> {
     switch (event) {
       case KeyDownEvent():
         _isKeyDown = true;
+        _press.start();
       case KeyRepeatEvent():
         if (_isKeyDown && widget.onLongPress != null) {
           _isKeyDown = false;
+          _press.end();
           widget.onLongPress!();
         }
       case KeyUpEvent():
         if (_isKeyDown) {
           _isKeyDown = false;
+          _press.end();
           widget.onTap!();
         }
     }
@@ -143,6 +156,7 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = widget.onTap != null;
     return Semantics(
       button: true,
       enabled: widget.onTap != null,
@@ -161,8 +175,16 @@ class _PressableState extends State<Pressable> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
+            onTapDown: isEnabled
+                ? (details) => _press.start(details.globalPosition)
+                : null,
+            onTapUp: isEnabled ? (_) => _press.end() : null,
+            onTapCancel: isEnabled ? _press.end : null,
             onLongPress: widget.onLongPress,
-            child: widget.builder(context, _showsFocus),
+            child: PressScope(
+              press: _press,
+              child: widget.builder(context, _showsFocus),
+            ),
           ),
         ),
       ),
@@ -170,19 +192,24 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// A light line around the element that has the focus.
+/// A light line around the element that has the focus. It also shows when the
+/// [Pressable] above is pressed.
 class FocusRing extends StatelessWidget {
   static const _gap = 3.0;
   static const _width = 3.0;
 
   final bool isVisible;
   final double radius;
+
+  /// The color that fills [child] while it is pressed.
+  final Color? pressColor;
   final Widget child;
 
   const FocusRing({
     super.key,
     required this.isVisible,
     required this.radius,
+    this.pressColor,
     required this.child,
   });
 
@@ -193,6 +220,12 @@ class FocusRing extends StatelessWidget {
       fit: StackFit.passthrough,
       children: [
         child,
+        Positioned.fill(
+          child: PressFill(
+            radius: radius,
+            color: pressColor ?? context.colors.onSurface,
+          ),
+        ),
         if (isVisible)
           Positioned.fill(
             left: -_gap - _width,

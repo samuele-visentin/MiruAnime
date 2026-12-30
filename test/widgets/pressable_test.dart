@@ -1,6 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miru_anime/widgets/press_fill.dart';
 import 'package:miru_anime/widgets/pressable.dart';
 
 void main() {
@@ -86,6 +89,102 @@ void main() {
         FocusHighlightStrategy.alwaysTraditional;
     await tester.pump();
     expect(ring, findsOneWidget);
+  });
+
+  final fill = find.descendant(
+    of: find.byType(PressFill),
+    matching: find.byType(CustomPaint),
+  );
+
+  /// How many of the points of the button have the color of the press.
+  Future<double> filled(WidgetTester tester) async {
+    if (fill.evaluate().isEmpty) return 0;
+    final size = tester.getSize(fill);
+    final painter = tester.widget<CustomPaint>(fill).painter!;
+    return (await tester.runAsync(() async {
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), size);
+      final image = await recorder.endRecording().toImage(
+        size.width.ceil(),
+        size.height.ceil(),
+      );
+      final bytes = (await image.toByteData())!;
+      var count = 0;
+      for (var i = 3; i < bytes.lengthInBytes; i += 4) {
+        if (bytes.getUint8(i) > 8) count++;
+      }
+      return count / (image.width * image.height);
+    }))!;
+  }
+
+  testWidgets('fills with color while it is held', (tester) async {
+    await show(tester, withLongPress: false);
+    expect(await filled(tester), 0);
+
+    final finger = await tester.startGesture(
+      tester.getTopLeft(find.text('button')) + const Offset(2, 2),
+    );
+    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump(const Duration(milliseconds: 60));
+    final atStart = await filled(tester);
+    expect(atStart, inExclusiveRange(0, 0.9));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(await filled(tester), greaterThan(0.95));
+    // It stays for as long as the finger does.
+    await tester.pump(const Duration(seconds: 2));
+    expect(await filled(tester), greaterThan(0.95));
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(await filled(tester), 0);
+    expect(events, contains('tap'));
+  });
+
+  testWidgets('a quick tap is seen for a moment', (tester) async {
+    await show(tester);
+    await tester.tap(find.text('button'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(await filled(tester), greaterThan(0.5));
+    await tester.pumpAndSettle();
+    expect(await filled(tester), 0);
+  });
+
+  testWidgets('the confirmation key fills it too', (tester) async {
+    await show(tester, withLongPress: false);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(await filled(tester), greaterThan(0.95));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(await filled(tester), 0);
+  });
+
+  testWidgets('the start of a scroll does not leave the color', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListView(
+          children: [
+            Pressable.outlined(
+              onTap: () => events.add('tap'),
+              radius: 8,
+              child: const SizedBox(height: 80, child: Text('button')),
+            ),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('button')),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await finger.moveBy(const Offset(0, -40));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(await filled(tester), 0);
+    expect(events, isEmpty);
   });
 
   testWidgets('it never takes the focus from the page above', (tester) async {

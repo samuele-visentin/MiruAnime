@@ -64,6 +64,7 @@ class AppButton extends StatelessWidget {
       onTap: onTap,
       autofocus: autofocus,
       radius: _radius,
+      pressColor: foreground,
       child: Container(
         constraints: const BoxConstraints(minHeight: height),
         padding: EdgeInsets.symmetric(
