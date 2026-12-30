@@ -8,6 +8,7 @@
 
 import 'dart:typed_data';
 
+import 'package:flat_buffers/flat_buffers.dart' as fb;
 import 'package:objectbox/internal.dart'
     as obx_int; // generated code can access "internal" functionality
 import 'package:objectbox/objectbox.dart' as obx;
@@ -91,8 +92,11 @@ final _entities = <obx_int.ModelEntity>[
 ///
 /// Note: for desktop apps it is recommended to specify a unique [directory].
 ///
-/// Use [obx.Store.new] directly to use all its options. See its
-/// documentation for an explanation of all parameters.
+/// See [obx.Store.new] for an explanation of all parameters.
+///
+/// For Flutter apps, also calls `loadObjectBoxLibraryAndroidCompat()` from
+/// the ObjectBox Flutter library to fix loading the native ObjectBox library
+/// on Android 6 and older.
 Future<obx.Store> openStore({
   String? directory,
   int? maxDBSizeInKB,
@@ -102,6 +106,7 @@ Future<obx.Store> openStore({
   bool queriesCaseSensitiveDefault = true,
   String? macosApplicationGroup,
 }) async {
+  await loadObjectBoxLibraryAndroidCompat();
   return obx.Store(
     getObjectBoxModel(),
     directory: directory ?? (await defaultStoreDirectory()).path,
@@ -146,7 +151,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (AnimeDatabase object, int id) {
         object.id = id;
       },
-      objectToFB: (AnimeDatabase object, obx_int.Builder fbb) {
+      objectToFB: (AnimeDatabase object, fb.Builder fbb) {
         final animeIDOffset = fbb.writeString(object.animeID);
         final titleOffset = fbb.writeString(object.title);
         final imgUrlOffset = fbb.writeString(object.imgUrl);
@@ -167,35 +172,39 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = obx_int.BufferContext(fbData);
+        final buffer = fb.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final idParam = const obx_int.Int64Reader().vTableGet(
+        final idParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final animeIDParam = const obx_int.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 6, '');
-        final titleParam = const obx_int.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 8, '');
-        final imgUrlParam = const obx_int.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 10, '');
-        final animeUrlParam = const obx_int.StringReader(
+        final animeIDParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final titleParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final imgUrlParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final animeUrlParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 12, '');
-        final currentEpisodeParam = const obx_int.StringReader(
+        final currentEpisodeParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 14, '');
-        final timeParam = const obx_int.StringReader(asciiOptimization: true)
-            .vTableGet(buffer, rootOffset, 16, '');
-        final animeIsFinishedParam = const obx_int.BoolReader().vTableGet(
+        final timeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 16, '');
+        final animeIsFinishedParam = const fb.BoolReader().vTableGet(
           buffer,
           rootOffset,
           20,
           false,
         );
-        final userFinishedToWatchParam = const obx_int.BoolReader().vTableGet(
+        final userFinishedToWatchParam = const fb.BoolReader().vTableGet(
           buffer,
           rootOffset,
           18,
