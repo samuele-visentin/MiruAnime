@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
 import 'package:miru_anime/backend/database/found_anime.dart';
+import 'package:miru_anime/backend/database/image_cache_files.dart';
 import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/sites/account/account_session.dart';
@@ -16,10 +17,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppData {
   final AnimeLibrary? _library;
   final List<AccountSession>? _sessions;
+  final ImageCacheFiles _images;
 
-  const AppData({this._library, this._sessions});
+  const AppData({
+    this._library,
+    this._sessions,
+    this._images = const ImageCacheFiles(),
+  });
 
   AnimeLibrary get library => _library ?? AnimeLibrary();
+
+  /// How many bytes the cache takes. Only the images count: the rest is a few lines
+  /// of text.
+  Future<int> cacheSize() => _images.size();
 
   /// Removes what can be downloaded again, and the last episodes of the anime that
   /// aren't in the list of the user. The list and its progress stay.
@@ -42,12 +52,13 @@ class AppData {
     await _clearSiteAndImages();
   }
 
-  static Future<void> _clearSiteAndImages() async {
+  Future<void> _clearSiteAndImages() async {
     await OnlineLists.shared.clear();
     AnimeWorldClient.shared = AnimeWorldClient();
     PaintingBinding.instance.imageCache
       ..clear()
       ..clearLiveImages();
     await CachedNetworkImageProvider.defaultCacheManager.emptyCache();
+    await _images.clear();
   }
 }

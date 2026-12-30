@@ -7,6 +7,7 @@ import 'package:miru_anime/backend/database/app_data.dart';
 import 'package:miru_anime/backend/database/app_settings.dart';
 import 'package:miru_anime/backend/database/custom_player.dart';
 import 'package:miru_anime/backend/database/found_anime.dart';
+import 'package:miru_anime/backend/database/image_cache_files.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
 import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/sites/account/account_session.dart';
@@ -26,6 +27,11 @@ class _Session extends Fake implements AccountSession {
 
   @override
   Future<void> logOut() async => isLogged = false;
+}
+
+class _Files extends Fake implements ImageCacheFiles {
+  @override
+  Future<void> clear() async {}
 }
 
 class _Images extends Fake implements BaseCacheManager {
@@ -54,7 +60,7 @@ void main() {
     CachedNetworkImageProvider.defaultCacheManager = images = _Images();
     library = _Library();
     session = _Session();
-    data = AppData(library: library, sessions: [session]);
+    data = AppData(library: library, sessions: [session], images: _Files());
     const progress = WatchProgress('3', position: Duration(minutes: 5));
     await progress.save('saved');
     await progress.save('other');

@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/database/app_data.dart';
+import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/pages/settings_page/data_settings.dart';
+import 'package:provider/provider.dart';
 
 import '../support/app.dart';
 
@@ -11,8 +13,17 @@ class _Data extends Fake implements AppData {
   final calls = <String>[];
   var fails = false;
 
+  /// Null if it can't be read.
+  int? size = 0;
+
   @override
-  Future<void> clearTemporary() async => calls.add('temporary');
+  Future<int> cacheSize() async => size ?? (throw Exception());
+
+  @override
+  Future<void> clearTemporary() async {
+    calls.add('temporary');
+    size = 0;
+  }
 
   @override
   Future<void> clearAll() async {
@@ -25,22 +36,36 @@ void main() {
   late _Data data;
   late int resets;
 
-  Future<void> show(WidgetTester tester, [Size size = phone]) {
-    data = _Data();
+  late CurrentTab tab;
+
+  Future<void> show(
+    WidgetTester tester, [
+    Size size = phone,
+    int? cache = 0,
+  ]) async {
+    data = _Data()..size = cache;
+    tab = CurrentTab();
+    addTearDown(tab.dispose);
     resets = 0;
     tester.useScreen(size);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('PonnamKarthik/fluttertoast'),
       (_) async => true,
     );
-    return tester.pumpWidget(
-      MaterialApp(
-        theme: themeAppPurple,
-        home: Scaffold(
-          body: DataSettings(data: data, onReset: () => resets++),
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: tab,
+        child: MaterialApp(
+          theme: themeAppPurple,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DataSettings(data: data, onReset: () => resets++),
+            ),
+          ),
         ),
       ),
     );
+    await tester.pump();
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
@@ -52,7 +77,7 @@ void main() {
 
   testWidgets('the cache is cleared at once', (tester) async {
     await show(tester);
-    await tap(tester, 'Cancella cache temporanea');
+    await tap(tester, 'Svuota cache');
 
     expect(data.calls, ['temporary']);
     expect(resets, 0);
@@ -77,6 +102,36 @@ void main() {
       expect(resets, 1);
     });
   }
+
+  testWidgets('says how much space the cache takes, until it is cleared', (
+    tester,
+  ) async {
+    await show(tester, phone, 35861299);
+    expect(find.text('34,2 MB'), findsOneWidget);
+
+    await tap(tester, 'Svuota cache');
+    expect(find.text('0 MB'), findsOneWidget);
+  });
+
+  testWidgets('the space is counted again when the page is opened', (
+    tester,
+  ) async {
+    await show(tester, phone, 300 * 1024 * 1024);
+    expect(find.text('300 MB'), findsOneWidget);
+
+    data.size = 20;
+    tab.value = AppTab.settings;
+    await tester.pumpAndSettle();
+    expect(find.text('meno di 0,1 MB'), findsOneWidget);
+  });
+
+  testWidgets('without the space there is still the button', (tester) async {
+    await show(tester, phone, null);
+    expect(find.textContaining('MB'), findsNothing);
+    expect(find.text('Calcolo…'), findsNothing);
+    await tap(tester, 'Svuota cache');
+    expect(data.calls, ['temporary']);
+  });
 
   testWidgets('with a remote control, confirming twice removes nothing', (
     tester,
