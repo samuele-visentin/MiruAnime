@@ -41,7 +41,9 @@ class AnimeGrid<T extends Anime> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (anime.isEmpty) return EmptyMessage(emptyText);
+    if (anime.isEmpty) {
+      return EmptyMessage(emptyText, controller: controller);
+    }
     final formFactor = FormFactor.of(context);
     final padding = context.pagePadding;
     return LayoutBuilder(
@@ -85,12 +87,14 @@ class AnimeGrid<T extends Anime> extends StatelessWidget {
 /// Shown instead of a list without elements.
 class EmptyMessage extends StatelessWidget {
   final String text;
-  const EmptyMessage(this.text, {super.key});
+  final ScrollController? controller;
+  const EmptyMessage(this.text, {super.key, this.controller});
 
   @override
   Widget build(BuildContext context) {
     // It can be scrolled, so that the page can still be refreshed.
     return ListView(
+      controller: controller,
       padding: context.pagePadding,
       children: [
         Text(

@@ -7,6 +7,8 @@ class Anime {
   final String? rank;
   final String? info;
 
+  final bool isDubbed;
+
   /// The plot, that the site gives only for the recommended anime.
   final String? description;
 
@@ -17,6 +19,7 @@ class Anime {
     this.rank,
     this.info,
     this.description,
+    this.isDubbed = false,
   });
 
   factory Anime.fromDatabase(AnimeDatabase db) {

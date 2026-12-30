@@ -121,8 +121,33 @@ class AnimeWorldScraper {
   Future<List<Href>> getUpcomingSections() =>
       _load(AnimeWorldEndPoints.upcoming, parseUpcomingSections);
 
-  Future<UpComingAnime> getUpcomingAnime(String url) =>
-      _load(url, parseUpcomingAnime);
+  /// The anime announced at [url]. With [filteredUrl], only those that are also in
+  /// that list, whose address is ready for the page number.
+  Future<UpComingAnime> getUpcomingAnime(
+    String url, {
+    String? filteredUrl,
+  }) async {
+    final (anime, links) = await (
+      _load(url, parseUpcomingAnime),
+      filteredUrl == null ? Future.value(null) : _getAllLinks(filteredUrl),
+    ).wait;
+    return links == null
+        ? anime
+        : anime.where((anime) => links.contains(anime.link));
+  }
+
+  /// The links of the anime in all the pages of a list.
+  Future<Set<String>> _getAllLinks(String url) async {
+    final first = await getGenericPageInfo('${url}1');
+    final others = await Future.wait([
+      for (var page = 2; page <= first.maxPage; page++)
+        getGenericPageInfo('$url$page'),
+    ]);
+    return {
+      for (final page in [first, ...others])
+        for (final anime in page.list) anime.link,
+    };
+  }
 
   /// The address of a random anime.
   Future<String> getRandomAnime() =>

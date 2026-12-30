@@ -14,4 +14,13 @@ class UpComingAnime {
     required this.special,
     required this.movie,
   });
+
+  /// Only the anime that pass the [test].
+  UpComingAnime where(bool Function(Anime anime) test) => UpComingAnime(
+    tv: tv.where(test).toList(),
+    ova: ova.where(test).toList(),
+    ona: ona.where(test).toList(),
+    special: special.where(test).toList(),
+    movie: movie.where(test).toList(),
+  );
 }
