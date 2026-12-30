@@ -83,7 +83,7 @@ dart run tool/build.dart ios       # an .ipa, only on a Mac
 |---|---|
 | Both | Flutter 3.50.4 or above |
 | Android | JDK 17 or above, Android SDK 36 (Gradle downloads the rest) |
-| iOS | A Mac with Xcode 16 or above and CocoaPods 1.16.2 or above |
+| iOS | A Mac with Xcode 16 or above |
 
 No certificate is needed:
 
