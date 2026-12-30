@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 /// Says when an element is pressed, and where.
 class PressNotifier extends ChangeNotifier {
   bool _isPressed = false;
-  Offset? _position;
+  Offset _position = Offset.zero;
 
   bool get isPressed => _isPressed;
 
-  /// On the screen, or null if it was pressed with a key.
-  Offset? get position => _position;
+  /// On the screen.
+  Offset get position => _position;
 
-  void start([Offset? position]) {
+  void start(Offset position) {
     _isPressed = true;
     _position = position;
     notifyListeners();
@@ -59,7 +59,7 @@ class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
   /// Null until the first press: most of the elements are never touched.
   AnimationController? _growth;
   AnimationController? _fade;
-  Offset? _origin;
+  Offset _origin = Offset.zero;
 
   @override
   void didChangeDependencies() {
@@ -85,11 +85,8 @@ class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
       _growth = AnimationController(vsync: this);
       _fade = AnimationController(vsync: this, duration: _fading);
     }
-    final position = _press!.position;
-    final box = context.findRenderObject() as RenderBox?;
-    setState(
-      () => _origin = position == null ? null : box?.globalToLocal(position),
-    );
+    final box = context.findRenderObject()! as RenderBox;
+    setState(() => _origin = box.globalToLocal(_press!.position));
     _fade!.value = 0;
     _growth!
       ..value = 0
@@ -128,7 +125,7 @@ class _PressFillState extends State<PressFill> with TickerProviderStateMixin {
 class _FillPainter extends CustomPainter {
   final Animation<double> growth;
   final Animation<double> fade;
-  final Offset? origin;
+  final Offset origin;
   final Color color;
 
   _FillPainter({
@@ -141,7 +138,6 @@ class _FillPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (fade.value == 1) return;
-    final center = origin ?? size.center(Offset.zero);
     // As far as the farthest corner.
     final radius =
         [
@@ -150,10 +146,10 @@ class _FillPainter extends CustomPainter {
               Offset(0, size.height),
               Offset(size.width, size.height),
             ]
-            .map((corner) => (corner - center).distance)
+            .map((corner) => (corner - origin).distance)
             .reduce((a, b) => a > b ? a : b);
     canvas.drawCircle(
-      center,
+      origin,
       radius * growth.value,
       Paint()..color = color.withValues(alpha: color.a * (1 - fade.value)),
     );

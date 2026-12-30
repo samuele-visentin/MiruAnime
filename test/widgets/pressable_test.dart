@@ -150,15 +150,17 @@ void main() {
     expect(await filled(tester), 0);
   });
 
-  testWidgets('the confirmation key fills it too', (tester) async {
+  testWidgets('a remote control sees only the focus', (tester) async {
     await show(tester, withLongPress: false);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(await filled(tester), greaterThan(0.95));
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
     expect(await filled(tester), 0);
+    expect(ring, findsOneWidget);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(await filled(tester), 0);
+    expect(events, contains('tap'));
   });
 
   testWidgets('the start of a scroll does not leave the color', (tester) async {

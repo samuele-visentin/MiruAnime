@@ -33,8 +33,8 @@ class Pressable extends StatefulWidget {
     this.isSelected,
   });
 
-  /// Draws the focus around [child], and fills it with [pressColor] while it is
-  /// pressed.
+  /// Draws the focus around [child], and fills it with [pressColor] while a finger is
+  /// on it. With a remote control there is only the focus.
   Pressable.outlined({
     super.key,
     required this.onTap,
@@ -110,7 +110,6 @@ class _PressableState extends State<Pressable> {
       _reveal();
     } else {
       _isKeyDown = false;
-      _press.end();
     }
   }
 
@@ -137,17 +136,14 @@ class _PressableState extends State<Pressable> {
     switch (event) {
       case KeyDownEvent():
         _isKeyDown = true;
-        _press.start();
       case KeyRepeatEvent():
         if (_isKeyDown && widget.onLongPress != null) {
           _isKeyDown = false;
-          _press.end();
           widget.onLongPress!();
         }
       case KeyUpEvent():
         if (_isKeyDown) {
           _isKeyDown = false;
-          _press.end();
           widget.onTap!();
         }
     }
