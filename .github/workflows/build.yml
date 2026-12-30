@@ -49,9 +49,10 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
       # Without it, the tests that use the database would be skipped.
+      # The previews of the package have a dot more than those of the library: 6.0.0-rc.2, 6.0.0-rc2.
       - name: Install the ObjectBox library
         run: |
-          version=$(grep -A 8 '^  objectbox:' pubspec.lock | sed -n 's/.*version: "\(.*\)"/\1/p')
+          version=$(grep -A 8 '^  objectbox:' pubspec.lock | sed -n 's/.*version: "\(.*\)"/\1/p' | sed 's/-rc\./-rc/')
           curl -fsSL "https://github.com/objectbox/objectbox-c/releases/download/v$version/objectbox-linux-x64.tar.gz" -o "$RUNNER_TEMP/objectbox.tar.gz"
           sudo tar -xzf "$RUNNER_TEMP/objectbox.tar.gz" -C /usr/local lib/libobjectbox.so
           sudo ldconfig
