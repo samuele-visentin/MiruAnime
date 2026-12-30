@@ -63,7 +63,11 @@ class TabletAnimeLayout extends StatelessWidget {
         children: [const PageBackButton(), ShareButton(details)],
       ),
       const SizedBox(height: 18),
-      AnimePoster(url: anime.image, width: 210),
+      AnimePoster(
+        url: details.cover,
+        width: 210,
+        onError: details.onCoverFailed,
+      ),
       const SizedBox(height: 18),
       AnimeTitle(anime.title),
       const SizedBox(height: 8),

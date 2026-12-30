@@ -42,7 +42,7 @@ class TvAnimeLayout extends StatelessWidget {
     final padding = context.pagePadding;
     return Stack(
       children: [
-        TvBackdrop(anime.image),
+        TvBackdrop(details.cover),
         CustomScrollView(
           slivers: [
             SliverPadding(
@@ -65,7 +65,11 @@ class TvAnimeLayout extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.end,
     spacing: 24,
     children: [
-      AnimePoster(url: anime.image, width: 132),
+      AnimePoster(
+        url: details.cover,
+        width: 132,
+        onError: details.onCoverFailed,
+      ),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

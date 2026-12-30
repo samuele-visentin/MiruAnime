@@ -54,13 +54,15 @@ class AnimeDetails extends ChangeNotifier {
   AnimeDetails({
     this._url,
     this._listed,
+    String? cover,
     this._chooseVersion,
     AnimeWorldScraper? scraper,
     AnimeLibrary? library,
     this._sync = const ProgressSync(),
     this.onSyncFailed,
     OnlineLists? lists,
-  }) : _lists = lists ?? OnlineLists.shared,
+  }) : _cover = cover ?? _listed?.cover,
+       _lists = lists ?? OnlineLists.shared,
        _scraper = scraper ?? AnimeWorldScraper(),
        _library = library ?? AnimeLibrary() {
     _lists.addListener(_notify);
@@ -106,6 +108,19 @@ class AnimeDetails extends ChangeNotifier {
   /// Null until it is loaded.
   AnimeWorldSpecificAnime? get anime => _anime;
   Object? get error => _error;
+
+  /// The poster of the online list, if the anime was opened from there.
+  String? _cover;
+
+  /// The image at the top of the page.
+  String get cover => _cover ?? _anime?.image ?? '';
+
+  /// Goes back to the image of the site if the one of the list doesn't load.
+  void onCoverFailed() {
+    if (_cover == null || _anime == null) return;
+    _cover = null;
+    _notify();
+  }
 
   /// Whether the anime is in the list of the user.
   bool get isSaved => _saved != null;

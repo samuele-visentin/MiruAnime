@@ -77,7 +77,7 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
     fit: StackFit.expand,
     children: [
       CoverImage(
-        url: anime.image,
+        url: details.cover,
         width: double.infinity,
         height: double.infinity,
         radius: 0,
@@ -96,7 +96,11 @@ class _PhoneAnimeLayoutState extends State<PhoneAnimeLayout> {
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 16,
             children: [
-              AnimePoster(url: anime.image, width: 112),
+              AnimePoster(
+                url: details.cover,
+                width: 112,
+                onError: details.onCoverFailed,
+              ),
               Expanded(
                 child: Column(
                   spacing: 8,

@@ -38,7 +38,7 @@ void main() {
         'id': id,
         'idMal': id == 1 ? 10 : null,
         'title': {'romaji': 'Romaji $id', 'english': null},
-        'coverImage': {'large': 'image'},
+        'coverImage': {'extraLarge': 'image', 'large': 'small'},
       },
     };
     final http = FakeHttp((request) {

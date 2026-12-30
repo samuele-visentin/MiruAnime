@@ -15,7 +15,15 @@ import 'package:share_plus/share_plus.dart';
 class AnimePoster extends StatelessWidget {
   final String url;
   final double width;
-  const AnimePoster({super.key, required this.url, required this.width});
+
+  /// Called if the image can't be loaded.
+  final VoidCallback? onError;
+  const AnimePoster({
+    super.key,
+    required this.url,
+    required this.width,
+    this.onError,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +32,7 @@ class AnimePoster extends StatelessWidget {
       width: width,
       height: width * 1.42,
       radius: 14,
+      onError: onError,
     );
     // On television it would only be in the way of the buttons.
     if (FormFactor.of(context).isTv) return image;

@@ -11,7 +11,6 @@ import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/pages/anime_page/anime_page.dart';
 import 'package:miru_anime/pages/user_list_page/sort_filter.dart';
 import 'package:miru_anime/utils/navigation.dart';
-import 'package:miru_anime/widgets/anime_card.dart';
 import 'package:miru_anime/widgets/anime_grid.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
@@ -101,7 +100,7 @@ class _UserListPageState extends State<UserListPage> {
 
   void _open(ListedAnime anime) => anime.isOnlyOnline
       ? openPage(context, AnimePage.listed(anime))
-      : openAnime(context, anime);
+      : openPage(context, AnimePage(url: anime.link, cover: anime.cover));
 
   void _chooseSort() => showAppDialog<void>(
     context: context,

@@ -14,6 +14,9 @@ class ListedAnime extends Anime {
   /// What the user did with the anime, such as "Episodio 3".
   final String label;
 
+  /// The poster of the online list, or null if the anime is only on the device.
+  final String? cover;
+
   ListedAnime({
     required super.title,
     required super.thumbnail,
@@ -24,6 +27,7 @@ class ListedAnime extends Anime {
     required this.isFinished,
     required this.updated,
     required this.label,
+    this.cover,
   });
 
   /// Whether the anime still has to be found on AnimeWorld.
@@ -118,6 +122,10 @@ ListedAnime _merge(
         DateTime.tryParse(saved.time) ?? DateTime.fromMillisecondsSinceEpoch(0),
       for (final anime in tracked) anime.updated,
     ].reduce((a, b) => a.isAfter(b) ? a : b),
+    cover: tracked
+        .map((anime) => anime.image)
+        .where((image) => image.isNotEmpty)
+        .firstOrNull,
     label: isDropped ? 'Abbandonato' : episodeLabel(episode),
   );
 }

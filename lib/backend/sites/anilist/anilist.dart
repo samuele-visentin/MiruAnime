@@ -60,6 +60,7 @@ class Anilist {
                 english
               }
               coverImage {
+                extraLarge
                 large
               }
             }
@@ -82,7 +83,10 @@ class Anilist {
             ?media['title']['romaji'],
             ?media['title']['english'],
           }.toList(),
-          image: media['coverImage']?['large'] ?? '',
+          image:
+              media['coverImage']?['extraLarge'] ??
+              media['coverImage']?['large'] ??
+              '',
           status: switch (entry['status']) {
             'COMPLETED' => TrackingStatus.completed,
             'PLANNING' => TrackingStatus.planning,

@@ -24,9 +24,15 @@ class AnimePage extends StatefulWidget {
   /// An anime of an online list, that is searched while the page loads.
   final ListedAnime? listed;
 
-  const AnimePage({super.key, required String this.url}) : listed = null;
-  const AnimePage.random({super.key}) : url = null, listed = null;
-  const AnimePage.listed(ListedAnime this.listed, {super.key}) : url = null;
+  /// The poster to show instead of the one of the site.
+  final String? cover;
+
+  const AnimePage({super.key, required String this.url, this.cover})
+    : listed = null;
+  const AnimePage.random({super.key}) : url = null, listed = null, cover = null;
+  const AnimePage.listed(ListedAnime this.listed, {super.key})
+    : url = null,
+      cover = null;
 
   @override
   State<AnimePage> createState() => _AnimePageState();
@@ -36,6 +42,7 @@ class _AnimePageState extends State<AnimePage> {
   late final _details = AnimeDetails(
     url: widget.url,
     listed: widget.listed,
+    cover: widget.cover,
     chooseVersion: _chooseVersion,
     onSyncFailed: (sites) => Fluttertoast.showToast(
       msg: 'Aggiornamento non riuscito su ${sites.join(' e ')}',
