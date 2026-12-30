@@ -87,6 +87,9 @@ jobs:
           if grep -v '^Payload/' files.txt; then exit 1; fi
           unzip -q dist/*.ipa -d ipa
           lipo -archs ipa/Payload/Runner.app/Runner
+          # The app looks for the database in the libraries that iOS loads when it starts.
+          test -f ipa/Payload/Runner.app/Frameworks/ObjectBox.framework/ObjectBox
+          otool -L ipa/Payload/Runner.app/Runner | grep ObjectBox
           plutil -p ipa/Payload/Runner.app/Info.plist | grep -E 'MinimumOSVersion|CFBundleIdentifier|CFBundleShortVersionString'
 
       - uses: actions/upload-artifact@v7
