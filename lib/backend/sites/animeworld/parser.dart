@@ -308,12 +308,16 @@ Anime? _parseAnime(Element element) {
       .firstOrNull;
   final href = name?.attributes['href'];
   if (name == null || href == null) return null;
+  final title = name.text.trim();
   return Anime(
-    title: name.text.trim(),
+    title: title,
     link: AnimeWorldEndPoints.resolve(href),
     thumbnail: element.image ?? element.backgroundImage ?? '',
     rank: element.textOf('i.rank'),
     description: element.textOf('div.info > p'),
+    isDubbed:
+        title.contains('(ITA)') ||
+        element.querySelector('.status > .dub') != null,
   );
 }
 

@@ -22,6 +22,10 @@ class SearchFilter {
 
   SearchFilter(this.label, this.options, {this.singleChoice = false});
 
+  /// The name that the site gives to the filter. The first option can be about
+  /// how to combine the others.
+  String get name => options.last.query.substring(1).split('=').first;
+
   Iterable<FilterOption> get selected =>
       options.where((option) => option.selected);
 

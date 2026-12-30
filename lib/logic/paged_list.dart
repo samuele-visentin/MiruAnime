@@ -41,6 +41,15 @@ class PagedList<T> extends ChangeNotifier {
     return _load(1);
   }
 
+  /// Loads the list from the start, without keeping the current items: they are
+  /// of another list.
+  Future<void> reset() {
+    _items = [];
+    _page = 0;
+    _maxPage = 1;
+    return refresh();
+  }
+
   /// Loads the next page, unless there is none or a request is in progress.
   Future<void> loadMore() async {
     if (_isLoading || !hasMore) return;

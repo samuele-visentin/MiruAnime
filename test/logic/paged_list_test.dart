@@ -34,6 +34,19 @@ void main() {
     expect(list.page, 1);
   });
 
+  test('reset loses the items at once', () async {
+    final list = PagedList<int>((page) async => (items: [page], maxPage: 2));
+    await list.refresh();
+    await list.loadMore();
+    final loading = list.reset();
+    expect(list.items, isEmpty);
+    expect(list.page, 0);
+
+    await loading;
+    expect(list.items, [1]);
+    expect(list.hasMore, isTrue);
+  });
+
   test('after an error the same page can be requested again', () async {
     var offline = false;
     final list = PagedList<int>((page) async {

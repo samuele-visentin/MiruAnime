@@ -9,11 +9,15 @@ import 'package:miru_anime/widgets/scroll_edge.dart';
 class AppPage extends StatelessWidget {
   final String title;
   final String? subtitle;
+
+  /// Before the title.
+  final Widget? leading;
   final WidgetBuilder builder;
   const AppPage({
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     required this.builder,
   });
 
@@ -23,6 +27,7 @@ class AppPage extends StatelessWidget {
       child: PageLayout(
         title: title,
         subtitle: subtitle,
+        leading: leading,
         showsBack: true,
         builder: builder,
       ),
@@ -34,6 +39,9 @@ class AppPage extends StatelessWidget {
 class PageLayout extends StatelessWidget {
   final String title;
   final String? subtitle;
+
+  /// Before the title, after the button to go back.
+  final Widget? leading;
   final Widget? trailing;
   final bool showsBack;
 
@@ -47,6 +55,7 @@ class PageLayout extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     this.trailing,
     this.showsBack = false,
     this.header,
@@ -75,6 +84,11 @@ class PageLayout extends StatelessWidget {
                   Row(
                     children: [
                       if (showsBack) const PageBackButton(),
+                      if (leading case final leading?)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 14),
+                          child: leading,
+                        ),
                       Expanded(child: _title(context)),
                       ?trailing,
                     ],
