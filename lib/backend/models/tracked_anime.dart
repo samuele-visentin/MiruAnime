@@ -81,10 +81,23 @@ class CatalogueAnime {
   final String title;
   final String link;
   final MediaIds ids;
+
+  /// The poster, or empty.
+  final String image;
+  final bool isDubbed;
+  final String? year;
+
+  /// Null if the site doesn't know it.
+  final int? episodes;
+
   const CatalogueAnime({
     required this.animeID,
     required this.title,
     required this.link,
     required this.ids,
+    this.image = '',
+    this.isDubbed = false,
+    this.year,
+    this.episodes,
   });
 }

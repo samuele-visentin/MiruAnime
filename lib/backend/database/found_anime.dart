@@ -34,8 +34,17 @@ abstract final class FoundAnime {
               title: version['title'],
               link: version['link'],
               ids: ids,
+              image: version['image'] ?? '',
+              isDubbed: version['dub'] ?? false,
+              year: version['year'],
+              episodes: version['episodes'],
             ),
         ];
+        // Saved before the app showed the posters to choose from.
+        if (found.length > 1 &&
+            versions.any((version) => version['image'] == null)) {
+          continue;
+        }
         if (found.isNotEmpty) return found;
       } catch (_) {
         // Written by another version of the app.
@@ -50,7 +59,15 @@ abstract final class FoundAnime {
       'time': DateTime.now().millisecondsSinceEpoch,
       'versions': [
         for (final version in versions)
-          {'id': version.animeID, 'title': version.title, 'link': version.link},
+          {
+            'id': version.animeID,
+            'title': version.title,
+            'link': version.link,
+            'image': version.image,
+            'dub': version.isDubbed,
+            'year': version.year,
+            'episodes': version.episodes,
+          },
       ],
     });
     for (final key in _keysOf(ids)) {

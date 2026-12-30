@@ -11,8 +11,9 @@ import 'package:miru_anime/backend/sites/animeworld/client.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 import 'package:miru_anime/navigation/app_tab.dart';
 import 'package:miru_anime/pages/anime_page/anime_page.dart';
-import 'package:miru_anime/pages/anime_page/anime_skeleton.dart';
+import 'package:miru_anime/pages/anime_page/versions_view.dart';
 import 'package:miru_anime/pages/user_list_page/user_list_page.dart';
+import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -152,10 +153,10 @@ void main() {
 
     expect(find.text('Sub'), findsOneWidget);
     expect(find.text('Dub (ITA)'), findsOneWidget);
-    expect(find.byType(AnimePageSkeleton), findsOneWidget);
+    expect(find.byType(VersionsView), findsOneWidget);
 
     // Without a version there is nothing to show.
-    await tester.tapAndSettle(find.text('Annulla'));
+    await tester.tapAndSettle(find.byType(PageBackButton));
     expect(find.byType(AnimePage), findsNothing);
     expect(find.text('Solo AniList'), findsOneWidget);
   });

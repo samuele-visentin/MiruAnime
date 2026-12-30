@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
@@ -12,9 +14,9 @@ import 'package:miru_anime/pages/anime_page/layouts/tablet_layout.dart';
 import 'package:miru_anime/pages/anime_page/layouts/tv_layout.dart';
 import 'package:miru_anime/pages/anime_page/not_found_view.dart';
 import 'package:miru_anime/pages/anime_page/server_button.dart';
+import 'package:miru_anime/pages/anime_page/versions_view.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
-import 'package:miru_anime/widgets/dropdown_alert.dart';
 
 /// Everything about an anime: its episodes, the details and the comments.
 class AnimePage extends StatefulWidget {
@@ -56,31 +58,27 @@ class _AnimePageState extends State<AnimePage> {
     _details.load();
   }
 
-  /// Goes back if the user doesn't choose any.
-  Future<CatalogueAnime?> _chooseVersion(List<CatalogueAnime> versions) async {
-    final version = await showAppDialog<CatalogueAnime>(
-      context: context,
-      builder: (context) => AppDialog(
-        title: widget.listed!.title,
-        closeLabel: 'Annulla',
-        options: [
-          for (final (index, version) in versions.indexed)
-            DialogOption(
-              label: version.title,
-              icon: Icons.play_arrow_rounded,
-              autofocus: index == 0,
-              onTap: () => Navigator.of(context).pop(version),
-            ),
-        ],
-      ),
-    );
-    if (version == null && mounted) Navigator.of(context).pop();
-    return version;
+  /// What the user is choosing from, and where the answer goes.
+  ({List<CatalogueAnime> versions, Completer<CatalogueAnime?> answer})? _choice;
+
+  /// Shows the versions in place of the page. Null if the user goes back.
+  Future<CatalogueAnime?> _chooseVersion(List<CatalogueAnime> versions) {
+    if (!mounted) return Future.value();
+    final answer = Completer<CatalogueAnime?>();
+    setState(() => _choice = (versions: versions, answer: answer));
+    return answer.future;
+  }
+
+  void _onChosen(CatalogueAnime version) {
+    final answer = _choice?.answer;
+    setState(() => _choice = null);
+    answer?.complete(version);
   }
 
   @override
   void dispose() {
     _details.dispose();
+    _choice?.answer.complete(null);
     super.dispose();
   }
 
@@ -103,6 +101,11 @@ class _AnimePageState extends State<AnimePage> {
 
   /// The user can go back also while the page loads.
   Widget _unloaded() => switch (_details.error) {
+    null when _choice != null => VersionsView(
+      anime: widget.listed!,
+      versions: _choice!.versions,
+      onChosen: _onChosen,
+    ),
     null => const AnimePageSkeleton(),
     AnimeNotFoundException(:final similar) => NotFoundView(
       anime: widget.listed!,

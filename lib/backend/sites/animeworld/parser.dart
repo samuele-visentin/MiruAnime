@@ -411,5 +411,18 @@ List<CatalogueAnime> parseCatalogue(Map<String, dynamic> json) => [
           anilist: int.tryParse('${anime['anilistId']}'),
           myAnimeList: int.tryParse('${anime['malId']}'),
         ),
+        image: switch (anime['image']) {
+          final String image => image,
+          _ => '',
+        },
+        isDubbed: '${anime['dub']}' == '1' || title.contains('(ITA)'),
+        year: switch (int.tryParse('${anime['year']}')) {
+          final year? when year > 0 => '$year',
+          _ => null,
+        },
+        episodes: switch (int.tryParse('${anime['episodes']}')) {
+          final count? when count > 0 => count,
+          _ => null,
+        },
       ),
 ];
