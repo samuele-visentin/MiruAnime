@@ -41,6 +41,8 @@ dependencies:
   oauth2_client: ^5.0.0
 
   # Persistence
+  # "flutter pub upgrade --major-versions" also takes the previews of ObjectBox: keep it to a
+  # stable version, because it holds the list of the user.
   objectbox: ^5.3.2
   objectbox_flutter_libs: ^5.3.2
   shared_preferences: ^2.5.6
