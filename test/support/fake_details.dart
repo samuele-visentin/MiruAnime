@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
@@ -42,8 +43,11 @@ Future<AnimeDetails> openDetails({
   String? body,
   OnlineLists? lists,
   Map<int, EpisodeInfo> episodes = const {},
+  EpisodeCatalogue? catalogue,
+  FakeImages? images,
 }) async {
-  EpisodeCatalogue.shared = EpisodeCatalogue();
+  CachedNetworkImageProvider.defaultCacheManager = images ?? FakeImages();
+  EpisodeCatalogue.shared = catalogue ?? EpisodeCatalogue();
   sharedDio.httpClientAdapter = FakeHttp(
     (request) => json(
       request.uri.host == 'api.ani.zip'
@@ -63,5 +67,9 @@ Future<AnimeDetails> openDetails({
   addTearDown(details.dispose);
   await details.load();
   expect(details.error, isNull);
+  // The episodes are shown with their titles.
+  while (catalogue == null && details.isPreparing) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
   return details;
 }

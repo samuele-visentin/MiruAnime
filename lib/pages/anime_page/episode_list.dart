@@ -10,12 +10,20 @@ import 'package:miru_anime/pages/anime_page/episode_groups.dart';
 import 'package:miru_anime/widgets/app_button.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
 import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
 
 /// The episodes in one or two columns, with all their actions.
 class SliverEpisodes extends StatelessWidget {
   final AnimeDetails details;
   final int columns;
   const SliverEpisodes(this.details, {super.key, this.columns = 1});
+
+  SliverGridDelegate _gridOf(BuildContext context, {required bool hasImages}) =>
+      SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        crossAxisSpacing: 28,
+        mainAxisExtent: _EpisodeLine.heightOf(context, hasImages: hasImages),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -34,21 +42,79 @@ class SliverEpisodes extends StatelessWidget {
           ),
           SliverEpisodeGroups(
             details: details,
-            builder: (episodes) => SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: 28,
-                mainAxisExtent: _EpisodeLine.heightOf(
-                  context,
-                  hasImages: details.hasImages,
-                ),
-              ),
-              itemCount: episodes.length,
-              itemBuilder: (_, index) => _EpisodeLine(details, episodes[index]),
-            ),
+            builder: (episodes) => details.isPreparing
+                ? _SliverSkeleton(
+                    count: episodes.length,
+                    grid: _gridOf(context, hasImages: true),
+                    itemBuilder: (_) => const _EpisodeLineSkeleton(),
+                  )
+                : SliverGrid.builder(
+                    gridDelegate: _gridOf(
+                      context,
+                      hasImages: details.showsImages,
+                    ),
+                    itemCount: episodes.length,
+                    itemBuilder: (_, index) =>
+                        _EpisodeLine(details, episodes[index]),
+                  ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The first episodes, while they wait for their titles and images.
+class _SliverSkeleton extends StatelessWidget {
+  static const _maxCount = 12;
+
+  final int count;
+  final SliverGridDelegate grid;
+  final WidgetBuilder itemBuilder;
+  const _SliverSkeleton({
+    required this.count,
+    required this.grid,
+    required this.itemBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+    child: Skeleton(
+      child: GridView.builder(
+        shrinkWrap: true,
+        primary: false,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: grid,
+        itemCount: min(count, _maxCount),
+        itemBuilder: (context, _) => itemBuilder(context),
+      ),
+    ),
+  );
+}
+
+class _EpisodeLineSkeleton extends StatelessWidget {
+  const _EpisodeLineSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _EpisodeImage.sizeOf(context);
+    return Row(
+      children: [
+        SkeletonBox(width: image.width, height: image.height, radius: 8),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              SkeletonBox(width: 90, height: 14, radius: 4),
+              SkeletonBox(width: 150, height: 11, radius: 4),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -119,9 +185,9 @@ class _EpisodeLine extends StatelessWidget {
                 height: double.infinity,
                 child: Row(
                   children: [
-                    if (details.imageOf(episode) case final image?)
+                    if (details.showsImages)
                       _EpisodeImage(
-                        image,
+                        details.imageOf(episode),
                         onError: () => details.removeImage(episode),
                       )
                     else
@@ -178,7 +244,8 @@ class _EpisodeImage extends StatelessWidget {
   static const _minWidth = 92.0;
   static const _maxWidth = 124.0;
 
-  final String url;
+  /// Null if there is none: its space stays.
+  final String? url;
   final VoidCallback onError;
   const _EpisodeImage(this.url, {required this.onError});
 
@@ -199,13 +266,23 @@ class _EpisodeImage extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        CoverImage(
-          url: url,
-          width: size.width,
-          height: size.height,
-          radius: 8,
-          onError: onError,
-        ),
+        if (url case final url?)
+          CoverImage(
+            url: url,
+            width: size.width,
+            height: size.height,
+            radius: 8,
+            onError: onError,
+          )
+        else
+          Container(
+            width: size.width,
+            height: size.height,
+            decoration: BoxDecoration(
+              color: colors.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: colors.surface.withValues(alpha: 0.75),
@@ -234,21 +311,31 @@ class SliverEpisodeNumbers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The titles need more space than the numbers.
-    final (columns, height) = details.hasTitles ? (4, 104.0) : (6, 72.0);
+    final (columns, height) = details.isPreparing || details.showsTitles
+        ? (4, 104.0)
+        : (6, 72.0);
+    final grid = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
+      crossAxisSpacing: 14,
+      mainAxisSpacing: 14,
+      mainAxisExtent: height,
+    );
     return SliverPadding(
       padding: context.sidePadding,
       sliver: SliverEpisodeGroups(
         details: details,
-        builder: (episodes) => SliverGrid.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-            mainAxisExtent: height,
-          ),
-          itemCount: episodes.length,
-          itemBuilder: (_, index) => _EpisodeNumber(details, episodes[index]),
-        ),
+        builder: (episodes) => details.isPreparing
+            ? _SliverSkeleton(
+                count: episodes.length,
+                grid: grid,
+                itemBuilder: (_) => SkeletonBox(height: height, radius: 14),
+              )
+            : SliverGrid.builder(
+                gridDelegate: grid,
+                itemCount: episodes.length,
+                itemBuilder: (_, index) =>
+                    _EpisodeNumber(details, episodes[index]),
+              ),
       ),
     );
   }

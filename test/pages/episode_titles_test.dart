@@ -1,15 +1,29 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miru_anime/app_theme/theme.dart';
 import 'package:miru_anime/backend/models/episode_info.dart';
 import 'package:miru_anime/pages/anime_page/anime_page.dart';
 import 'package:miru_anime/widgets/cover_image.dart';
+import 'package:miru_anime/widgets/pressable.dart';
+import 'package:miru_anime/widgets/skeleton.dart';
+import 'package:miru_anime/logic/episode_catalogue.dart';
+import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app.dart';
 import '../support/fake_details.dart';
 import '../support/site_pages.dart';
+
+class _SlowCatalogue extends EpisodeCatalogue {
+  final Future<Map<int, EpisodeInfo>> answer;
+  _SlowCatalogue(this.answer);
+
+  @override
+  Stream<Map<int, EpisodeInfo>> load(MediaIds ids, {required int last}) =>
+      Stream.fromFuture(answer);
+}
 
 void main() {
   const long =
@@ -28,14 +42,12 @@ void main() {
     bool loadingImages = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
-    CachedNetworkImageProvider.defaultCacheManager = FakeImages(
-      loading: loadingImages,
-    );
     tester.useScreen(size);
     final details = (await tester.runAsync(() async {
       final details = await openDetails(
         body: animePage(otherServer: false, episodes: ['1', '2', '3']),
         episodes: episodes,
+        images: FakeImages(loading: loadingImages),
       );
       await Future<void>.delayed(const Duration(milliseconds: 100));
       return details;
@@ -112,6 +124,79 @@ void main() {
       expect(image.width / image.height, moreOrLessEquals(16 / 9));
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final size in [phone, tablet, television]) {
+    testWidgets(
+      'the episodes wait for their images, and do not move, on $size',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.useScreen(size);
+        final answer = Completer<Map<int, EpisodeInfo>>();
+        addTearDown(() => answer.isCompleted ? null : answer.complete({}));
+        final details = (await tester.runAsync(
+          () => openDetails(
+            body: animePage(otherServer: false, episodes: ['1', '2', '3']),
+            catalogue: _SlowCatalogue(answer.future),
+          ),
+        ))!;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: themeAppPurple,
+            home: Scaffold(
+              body: ListenableBuilder(
+                listenable: details,
+                builder: (_, _) =>
+                    AnimeContent(details: details, anime: details.anime!),
+              ),
+            ),
+          ),
+        );
+        final list = find.byType(CustomScrollView).last;
+        await tester.drag(list, const Offset(0, -400));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(details.isPreparing, isTrue);
+        expect(find.byType(Skeleton), findsWidgets);
+        expect(find.textContaining('Episodio'), findsNothing);
+
+        // They don't wait forever.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 1600)),
+        );
+        await tester.pumpAndSettle();
+        expect(details.isPreparing, isFalse);
+        expect(find.byType(Skeleton), findsNothing);
+        Rect place(String number) => tester.getRect(
+          find
+              .ancestor(
+                of: find.textContaining(number, findRichText: true).last,
+                matching: find.byType(Pressable),
+              )
+              .first,
+        );
+        final before = [
+          for (final number in ['1', '2', '3']) place(number),
+        ];
+
+        // The images that arrive later take the space that was left for them.
+        await tester.runAsync(() async {
+          answer.complete({
+            for (var i = 1; i <= 3; i++)
+              i: EpisodeInfo(
+                title: 'Titolo $i',
+                image: 'https://image/tardi$i',
+              ),
+          });
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
+        expect(find.text('Titolo 2'), findsOneWidget);
+        expect([
+          for (final number in ['1', '2', '3']) place(number),
+        ], before);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('on a television the titles have more space', (tester) async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:miru_anime/backend/database/anime_library.dart';
 import 'package:miru_anime/backend/database/anime_saved.dart';
@@ -17,6 +18,7 @@ import 'package:miru_anime/backend/sites/anilist/anilist.dart';
 import 'package:miru_anime/backend/sites/animeworld/scraper.dart';
 import 'package:miru_anime/backend/sites/progress_sync.dart';
 import 'package:miru_anime/logic/episode_catalogue.dart';
+import 'package:miru_anime/logic/episode_groups.dart';
 import 'package:miru_anime/logic/listed_anime.dart';
 import 'package:miru_anime/logic/online_lists.dart';
 
@@ -75,6 +77,25 @@ class AnimeDetails extends ChangeNotifier {
   Future<List<AnimeCast>>? _cast;
   Map<int, EpisodeInfo> _episodeInfo = const {};
   final _brokenImages = <String>{};
+
+  /// How long the episodes wait for their titles and images.
+  static const _maxWait = Duration(milliseconds: 1500);
+
+  /// How many images are loaded before the episodes are shown: more or less a screen.
+  static const _firstImages = 8;
+
+  Timer? _waiting;
+  var _isPreparing = false;
+  var _showsImages = false;
+  var _showsTitles = false;
+
+  /// Whether the episodes still wait for what goes with them, to appear together.
+  bool get isPreparing => _isPreparing;
+
+  /// Whether every episode has the space for an image, or for a title. It is decided
+  /// when they appear, and then nothing moves.
+  bool get showsImages => _showsImages;
+  bool get showsTitles => _showsTitles;
 
   /// Null until the address of the random anime is known.
   String? get url => _url;
@@ -254,11 +275,47 @@ class AnimeDetails extends ChangeNotifier {
     return anime;
   }
 
+  /// Shows the episodes. If they are [isLate], what is still missing has its space.
+  void _settle({bool isLate = false}) {
+    _waiting?.cancel();
+    if (!_isPreparing || _disposed) return;
+    _isPreparing = false;
+    _showsImages = isLate || hasImages;
+    _showsTitles = isLate || hasTitles;
+    _notify();
+  }
+
+  /// Loads the images of the first episodes that the page shows.
+  Future<void> _loadImages() async {
+    final next = nextToWatch;
+    final group = groupEpisodes(episodes)
+        .where((group) => group.episodes.contains(next))
+        .firstOrNull;
+    final urls = (group?.episodes ?? episodes)
+        .take(_firstImages)
+        .map(imageOf)
+        .nonNulls
+        .toSet();
+    if (urls.isEmpty) return;
+    final images = CachedNetworkImageProvider.defaultCacheManager;
+    await Future.wait([
+      for (final url in urls)
+        Future.sync(() => images.getSingleFile(url))
+            .then<void>((_) {}, onError: (_) {}),
+    ]);
+  }
+
   Future<void> _loadEpisodeInfo(AnimeWorldSpecificAnime anime) async {
     final numbers = episodes
         .map((episode) => episodeRange(episode.title)?.$2)
         .nonNulls;
+    _showsImages = hasImages;
+    _showsTitles = hasTitles;
     if (numbers.isEmpty) return;
+    _isPreparing = true;
+    _waiting?.cancel();
+    _waiting = Timer(_maxWait, () => _settle(isLate: true));
+    var hasStarted = false;
     final catalogue = EpisodeCatalogue.shared.load(
       anime.mediaIds,
       last: numbers.reduce(max),
@@ -266,8 +323,15 @@ class AnimeDetails extends ChangeNotifier {
     await for (final info in catalogue) {
       if (_disposed) return;
       _episodeInfo = info;
-      _notify();
+      if (hasImages && !hasStarted) {
+        hasStarted = true;
+        _loadImages().then((_) => _settle()).ignore();
+      }
+      if (!_isPreparing) _notify();
     }
+    if (_disposed || hasStarted) return;
+    await _loadImages();
+    _settle();
   }
 
   void selectServer(AnimeWorldServer server) {
@@ -347,6 +411,7 @@ class AnimeDetails extends ChangeNotifier {
 
   @override
   void dispose() {
+    _waiting?.cancel();
     _disposed = true;
     _subscription?.cancel();
     _lists.removeListener(_notify);
