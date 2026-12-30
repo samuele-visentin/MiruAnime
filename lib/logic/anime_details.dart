@@ -8,6 +8,7 @@ import 'package:miru_anime/backend/database/anime_saved.dart';
 import 'package:miru_anime/backend/database/found_anime.dart';
 import 'package:miru_anime/backend/database/saved_media_ids.dart';
 import 'package:miru_anime/backend/database/watch_progress.dart';
+import 'package:miru_anime/backend/models/anime.dart';
 import 'package:miru_anime/backend/models/anime_cast.dart';
 import 'package:miru_anime/backend/models/comment.dart';
 import 'package:miru_anime/backend/models/episode_info.dart';
@@ -24,7 +25,9 @@ import 'package:miru_anime/logic/online_lists.dart';
 
 /// Thrown when an anime of an online list is not on AnimeWorld.
 class AnimeNotFoundException implements Exception {
-  const AnimeNotFoundException();
+  /// Those with a similar name.
+  final List<Anime> similar;
+  const AnimeNotFoundException([this.similar = const []]);
 }
 
 /// The state of the page of an anime.
@@ -254,7 +257,14 @@ class AnimeDetails extends ChangeNotifier {
       _url = null;
     }
     final versions = await _scraper.findAnime(listed.titles, listed.ids);
-    if (versions.isEmpty) throw const AnimeNotFoundException();
+    if (versions.isEmpty) {
+      throw AnimeNotFoundException(
+        // Without them there is still the rest of the page.
+        await _scraper
+            .findSimilar(listed.titles)
+            .onError((_, _) => const <Anime>[]),
+      );
+    }
     await FoundAnime.save(listed.ids, versions);
     return _loadVersion(versions);
   }

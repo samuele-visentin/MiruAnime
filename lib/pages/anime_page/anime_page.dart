@@ -10,6 +10,7 @@ import 'package:miru_anime/pages/anime_page/anime_skeleton.dart';
 import 'package:miru_anime/pages/anime_page/layouts/phone_layout.dart';
 import 'package:miru_anime/pages/anime_page/layouts/tablet_layout.dart';
 import 'package:miru_anime/pages/anime_page/layouts/tv_layout.dart';
+import 'package:miru_anime/pages/anime_page/not_found_view.dart';
 import 'package:miru_anime/pages/anime_page/server_button.dart';
 import 'package:miru_anime/widgets/app_scaffold.dart';
 import 'package:miru_anime/widgets/default_error_page.dart';
@@ -96,16 +97,10 @@ class _AnimePageState extends State<AnimePage> {
   /// The user can go back also while the page loads.
   Widget _unloaded() => switch (_details.error) {
     null => const AnimePageSkeleton(),
-    AnimeNotFoundException() => PageLayout(
-      title: widget.listed!.title,
-      showsBack: true,
-      builder: (context) => Padding(
-        padding: context.pagePadding,
-        child: const Text(
-          'Questo anime non è su AnimeWorld, quindi non si può guardare '
-          'dall\'app.',
-        ),
-      ),
+    AnimeNotFoundException(:final similar) => NotFoundView(
+      anime: widget.listed!,
+      similar: similar,
+      onRetry: _details.load,
     ),
     final error => PageLayout(
       title: '',

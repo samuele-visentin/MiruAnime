@@ -136,7 +136,10 @@ void main() {
     await show(tester);
     await tester.tapAndSettle(find.text('Solo AniList'));
 
-    expect(find.textContaining('non è su AnimeWorld'), findsOneWidget);
+    expect(
+      find.textContaining('Non l\'ho trovato su AnimeWorld'),
+      findsOneWidget,
+    );
     expect(find.text('Solo AniList'), findsOneWidget);
   });
 

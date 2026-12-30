@@ -177,6 +177,22 @@ void main() {
       expect(searches.last, 'Titolo');
     });
 
+    test('finds a season that has only a number', () async {
+      final found = await scraper({
+        'Black Clover': [('Black Clover', 9)],
+        'Black Clover 2': [
+          ('Black Clover 2', 10),
+          ('Black Clover 2 (ITA)', 10),
+        ],
+      }).findAnime(['Black Clover 2nd Season', 'Black Clover Season 2'], ids);
+
+      expect(found.map((anime) => anime.title), [
+        'Black Clover 2',
+        'Black Clover 2 (ITA)',
+      ]);
+      expect(searches, isNot(contains('Black Clover')));
+    });
+
     test('an anime that is not there is not replaced', () async {
       final found = await scraper({
         'Titolo': [('Titolo', 99)],

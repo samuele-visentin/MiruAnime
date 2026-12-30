@@ -15,6 +15,7 @@ import 'package:miru_anime/backend/models/home_page.dart';
 import 'package:miru_anime/backend/models/news.dart';
 import 'package:miru_anime/backend/models/server.dart';
 import 'package:miru_anime/backend/models/specific_page.dart';
+import 'package:miru_anime/backend/models/title_variants.dart';
 import 'package:miru_anime/backend/models/tracked_anime.dart';
 import 'package:miru_anime/backend/models/upcoming_anime.dart';
 import 'package:miru_anime/backend/sites/animeworld/anime_section.dart';
@@ -55,19 +56,37 @@ class AnimeWorldScraper {
       await search('$title (ITA)');
     }
     if (found.isEmpty) {
-      // The rest of the title is often written in another way.
-      final short = titles
-          .map((title) => title.split(_titleEnd).first.trim())
-          .toSet()
-          .difference({...titles, ''});
-      for (final title in short) {
+      // The seasons are often written in another way, and so is the end of the title.
+      for (final title in TitleVariants.of(titles)) {
         await search(title);
+        if (found.isNotEmpty) break;
       }
     }
     return found.values.toList();
   }
 
-  static final _titleEnd = RegExp(r'[:–-]| Season| \d');
+  /// What the site has with names like [titles], to suggest it if the right anime isn't
+  /// there.
+  Future<List<Anime>> findSimilar(List<String> titles) async {
+    final found = <String, Anime>{};
+    final variants = TitleVariants.of(titles);
+    for (final title in variants.isEmpty ? titles.take(1) : variants.take(3)) {
+      for (final anime in await getSearchList(title)) {
+        found[anime.link] ??= anime;
+      }
+    }
+    if (found.isEmpty) {
+      final words = TitleVariants.short(titles.firstOrNull ?? '').split(' ');
+      if (words.length > 2) {
+        for (final anime in await getSearchList(words.take(2).join(' '))) {
+          found[anime.link] ??= anime;
+        }
+      }
+    }
+    return found.values.take(_maxSimilar).toList();
+  }
+
+  static const _maxSimilar = 12;
 
   /// The first results for [title], with their IDs on the other sites.
   Future<List<CatalogueAnime>> searchCatalogue(String title) async {
