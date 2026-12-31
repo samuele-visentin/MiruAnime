@@ -57,7 +57,7 @@ class _GenericPageState extends State<GenericPage> {
   @override
   Widget build(BuildContext context) => AppPage(
     title: widget.name,
-    leading: switch (_filters) {
+    trailing: switch (_filters) {
       null => null,
       final filters => FiltersButton(filters, onChanged: _onFiltersChanged),
     },
