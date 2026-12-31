@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Primo'), findsOneWidget);
     expect(
       tester.getCenter(button()).dx,
-      lessThan(tester.getTopLeft(find.text('In corso').last).dx),
+      greaterThan(tester.getTopRight(find.text('In corso').last).dx),
     );
 
     await chooseDubbed(tester);
